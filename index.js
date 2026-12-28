@@ -7,10 +7,27 @@
  */
 
 import { UsageLedger } from './lib/ledger.js'
+import { resolveConfiguredModelName } from './lib/provider-name.js'
 
 export const name = 'dsh-zhilan-meter'
 export const inject = ['sessionQuery', 'webServer']
 export const SNAPSHOT_PATH = '/api/zhilan-meter/snapshot'
+
+/**
+ * Read the label the current DSH user gave to the metered provider route.
+ * Only provider id and display name are inspected; keys and endpoints stay in
+ * DSH's own configuration and are never copied into the report.
+ */
+export function currentModelName(ctx, providerId) {
+  try {
+    const llm = ctx?.get?.('llm') ?? ctx?.llm
+    if (!llm || typeof llm.listProviders !== 'function') return ''
+    return resolveConfiguredModelName(llm.listProviders(), providerId)
+  } catch (error) {
+    console.warn(`[dsh-zhilan-meter] Could not read provider display name: ${error?.message ?? error}`)
+    return ''
+  }
+}
 
 function json(resource, status, body) {
   return new Response(JSON.stringify(body), {
@@ -89,7 +106,8 @@ export function apply(ctx, config = {}) {
     // Default web-server policy: a live, authenticated DSH peer is required.
     resource: async () => {
       try {
-        return json(null, 200, ledger.report())
+        const modelName = currentModelName(ctx, ledger.provider)
+        return json(null, 200, ledger.report(Date.now(), { modelName }))
       } catch (error) {
         console.warn(`[dsh-zhilan-meter] Could not build usage report: ${error?.message ?? error}`)
         return json(null, 500, { error: 'usage_report_failed' })

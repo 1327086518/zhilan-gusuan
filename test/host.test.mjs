@@ -19,8 +19,18 @@ function harness() {
   let onEvent
   let route
   let reads = 0
+  let providerName = '我的自定义模型'
   const time = Date.parse('2026-12-28T05:00:00Z')
   const ctx = {
+    llm: {
+      listProviders: () => [
+        { id: 'aliyun', name: providerName },
+        { id: 'other-route', name: '其他人的模型' },
+      ],
+    },
+    get(name) {
+      return this[name]
+    },
     effect(setup) {
       const cleanup = setup()
       if (typeof cleanup === 'function') cleanups.push(cleanup)
@@ -57,6 +67,7 @@ function harness() {
     route: () => route,
     emit: (session, event) => onEvent?.(session, event),
     reads: () => reads,
+    setProviderName: value => { providerName = value },
     dispose: () => { while (cleanups.length > 0) cleanups.pop()() },
   }
 }
@@ -94,6 +105,13 @@ test('host replays history once, exposes the authenticated route and folds live 
   assert.equal(report.diagnostics.trackedCalls, 1)
   assert.equal(report.diagnostics.sessionsLoaded, 1)
   assert.equal(report.provider, 'aliyun')
+  assert.equal(report.configuredModelName, '我的自定义模型')
+
+  // A rename in DSH's Models settings is visible on the next report without
+  // restarting or rebuilding the plugin.
+  h.setProviderName('改名后的模型')
+  report = await read()
+  assert.equal(report.configuredModelName, '改名后的模型')
 
   const next = modelEvent(2, Date.parse('2026-12-28T05:00:01Z'))
   h.emit({ header: { id: 'session-a' }, inheritedEventCount: 0 }, next)

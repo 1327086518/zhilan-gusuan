@@ -13,6 +13,7 @@ GitHub 仓库：[1327086518/zhilan-gusuan](https://github.com/1327086518/zhilan-
 - 多模型自动识别与分别计价：输入、输出、缓存命中、缓存写入分项计算。
 - 今日、本月合计；按北京时间自然日/自然月归属，跨日自动刷新。
 - 内置 DeepSeek、GLM、Kimi、MiniMax、Qwen 等截图中模型的价格，并处理 DeepSeek V4.1 Flash 忙闲时价格。
+- 抵扣金卡片标题自动显示你在 DSH 模型设置里为计费路由配置的名称；每个使用者看到自己的名称，改名后下一次刷新即更新，不在代码里写死任何人的名称。
 - 学生抵扣金进度估算；明确区分目录消耗和预计自付。未定价模型只记录 token，不编造金额。
 - 无 API Key、无外部请求、无额外依赖；只读 DSH 本机会话里的模型名和 token 计数，不读取消息正文。
 
@@ -22,11 +23,11 @@ GitHub 仓库：[1327086518/zhilan-gusuan](https://github.com/1327086518/zhilan-
 
 安装包位于 [`dist`](./dist) 目录：
 
-- [dsh-zhilan-meter-0.1.0.zip](./dist/dsh-zhilan-meter-0.1.0.zip)：Windows 推荐。解压后得到 `dsh-zhilan-meter` 文件夹，在 DSH 的「插件」中选择添加本地插件并选中该文件夹。
-- [dsh-zhilan-meter-0.1.0.tgz](./dist/dsh-zhilan-meter-0.1.0.tgz)：npm 风格压缩包。解压后选中包含 `package.json` 的目录进行安装。
+- [dsh-zhilan-meter-0.2.0.zip](./dist/dsh-zhilan-meter-0.2.0.zip)：Windows 推荐。解压后得到 `dsh-zhilan-meter` 文件夹，在 DSH 的「插件」中选择添加本地插件并选中该文件夹。
+- [dsh-zhilan-meter-0.2.0.tgz](./dist/dsh-zhilan-meter-0.2.0.tgz)：npm 风格压缩包。解压后选中包含 `package.json` 的目录进行安装。
 - [SHA256SUMS.txt](./dist/SHA256SUMS.txt)：两个安装包的 SHA-256 校验值。
 
-两个压缩包都是运行时产物（package name：`dsh-zhilan-meter`，version：`0.1.0`）；完整源码与测试保留在仓库根目录。
+两个压缩包都是运行时产物（package name：`dsh-zhilan-meter`，version：`0.2.0`）；完整源码与测试保留在仓库根目录。
 
 ## 校验与测试
 

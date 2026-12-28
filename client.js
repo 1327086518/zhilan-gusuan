@@ -27,10 +27,11 @@ window.__ModuleLoader__.load({
       monthSpend: '本月消耗估算',
       callsUnit: '次调用',
       couponTitle: '学生抵扣金',
+      modelNameFallback: '用量估算',
       couponRemaining: '估算余额',
       couponUsedRecorded: '本机已记录可抵扣',
       cashEstimate: '预计现金支出',
-      couponNote: '仅按本机 DSH 记录和公开目录价估算，不代表服务商实际账单或卡券余额。',
+      couponNote: '仅按本机 DSH 记录和公开目录价估算；学生抵扣金余额不代表服务商实际账单或卡券余额。',
       thirdPartyNote: '另有 M 元来自不适用该券的第三方直供模型，已计入预计现金支出。',
       couponExhausted: '本机记录的可抵扣消耗已超过券面额，超额部分已计入预计现金支出。',
       models: '模型明细',
@@ -68,10 +69,11 @@ window.__ModuleLoader__.load({
       monthSpend: 'Estimated this month',
       callsUnit: 'calls',
       couponTitle: 'Student credit',
+      modelNameFallback: 'Usage estimate',
       couponRemaining: 'Estimated left',
       couponUsedRecorded: 'Eligible usage recorded here',
       cashEstimate: 'Estimated cash due',
-      couponNote: 'Estimated only from this computer’s DSH records and public list prices. It is not an official invoice or coupon balance.',
+      couponNote: 'Estimated only from this computer’s DSH records and public list prices. The student credit balance is not an official invoice or coupon balance.',
       thirdPartyNote: 'M CNY comes from vendor-direct models outside this credit’s scope and is included in estimated cash due.',
       couponExhausted: 'Recorded eligible usage exceeds the credit. The excess is included in estimated cash due.',
       models: 'Models',
@@ -128,8 +130,9 @@ window.__ModuleLoader__.load({
 .zlm-stat-sub{margin-top:3px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
 .zlm-coupon{padding:12px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 96%,var(--dsw-alias-brand-primary) 4%)}
 .zlm-coupon-head,.zlm-coupon-foot,.zlm-models-head,.zlm-foot-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.zlm-coupon-name{font-weight:600;color:var(--dsw-alias-label-primary)}
-.zlm-coupon-value{font-weight:600;color:var(--dsw-alias-label-primary)}
+.zlm-coupon-head{flex-wrap:wrap;row-gap:2px}
+.zlm-coupon-name{min-width:0;font-weight:600;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere}
+.zlm-coupon-value{flex:none;font-weight:600;color:var(--dsw-alias-label-primary);white-space:nowrap}
 .zlm-track{height:6px;margin:9px 0 8px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);overflow:hidden}
 .zlm-fill{height:100%;min-width:0;border-radius:inherit;background:var(--dsw-alias-brand-primary);transition:width .25s ease}
 .zlm-fill[data-exhausted="true"]{background:var(--dsw-alias-state-warn-primary)}
@@ -418,6 +421,11 @@ window.__ModuleLoader__.load({
           : 0
         const exhausted = coupon.eligibleUsed > coupon.faceValue
         const unpricedCount = data.lifetime.unpricedCalls
+        // This is the current DSH user's own provider label, resolved from
+        // their configuration on each request. Never a baked-in name.
+        const modelHeading = typeof data.configuredModelName === 'string' && data.configuredModelName.length > 0
+          ? data.configuredModelName
+          : t('modelNameFallback')
 
         const summaries = h('div', { className: 'zlm-summary' },
           h('div', { className: 'zlm-stat' },
@@ -429,9 +437,9 @@ window.__ModuleLoader__.load({
             h('div', { className: 'zlm-stat-value' }, monthText),
             h('div', { className: 'zlm-stat-sub' }, `${data.month.key} · ${data.month.calls} ${t('callsUnit')}`)))
 
-        const couponBlock = !coupon.enabled ? null : h('section', { className: 'zlm-coupon', 'aria-label': t('couponTitle') },
+        const couponBlock = !coupon.enabled ? null : h('section', { className: 'zlm-coupon', 'aria-label': `${modelHeading} · ${t('couponTitle')}` },
           h('div', { className: 'zlm-coupon-head' },
-            h('span', { className: 'zlm-coupon-name' }, t('couponTitle')),
+            h('span', { className: 'zlm-coupon-name' }, modelHeading),
             h('span', { className: 'zlm-coupon-value' }, `${t('couponRemaining')} ${formatAmount(coupon.estimatedRemaining)} / ${formatFace(coupon.faceValue)}`)),
           h('div', {
             className: 'zlm-track',
