@@ -30,11 +30,11 @@ GitHub 仓库：[1327086518/zhilan-gusuan](https://github.com/1327086518/zhilan-
 
 安装包位于 [`dist`](./dist) 目录：
 
-- [dsh-zhilan-meter-0.4.0.zip](./dist/dsh-zhilan-meter-0.4.0.zip)：Windows 推荐。解压后得到 `dsh-zhilan-meter` 文件夹，在 DSH 的「插件」中选择添加本地插件并选中该文件夹。
-- [dsh-zhilan-meter-0.4.0.tgz](./dist/dsh-zhilan-meter-0.4.0.tgz)：npm 风格压缩包。解压后选中包含 `package.json` 的目录进行安装。
+- [dsh-zhilan-meter-0.4.1.zip](./dist/dsh-zhilan-meter-0.4.1.zip)：Windows 推荐。解压后得到 `dsh-zhilan-meter` 文件夹，在 DSH 的「插件」中选择添加本地插件并选中该文件夹。
+- [dsh-zhilan-meter-0.4.1.tgz](./dist/dsh-zhilan-meter-0.4.1.tgz)：npm 风格压缩包。解压后选中包含 `package.json` 的目录进行安装。
 - [SHA256SUMS.txt](./dist/SHA256SUMS.txt)：两个安装包的 SHA-256 校验值。
 
-两个压缩包都是运行时产物（package name：`dsh-zhilan-meter`，version：`0.4.0`）；完整源码与测试保留在仓库根目录。
+两个压缩包都是运行时产物（package name：`dsh-zhilan-meter`，version：`0.4.1`）；完整源码与测试保留在仓库根目录。
 
 ## 校验与测试
 

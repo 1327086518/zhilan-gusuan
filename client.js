@@ -208,6 +208,39 @@ window.__ModuleLoader__.load({
       return `¥${value.toLocaleString('zh-CN', { maximumFractionDigits: 2 })}`
     }
 
+    /**
+     * Round each displayed split component to cents while keeping the visible
+     * equation exact. Independent rounding can otherwise show components that
+     * add up to one cent more or less than the total. The largest component
+     * absorbs that display-only residue; ledger values remain untouched.
+     */
+    function displaySpendParts(bucket) {
+      const keys = ['freeAllowance', 'promotionDiscount', 'voucherDiscount', 'estimatedPayable']
+      const cents = {}
+      let allocated = 0
+      let largestKey = keys[0]
+      let largestValue = -Infinity
+      for (const key of keys) {
+        const value = Number.isFinite(bucket[key]) ? bucket[key] : 0
+        const rounded = Math.round(value * 100)
+        cents[key] = rounded
+        allocated += rounded
+        if (value > largestValue) {
+          largestValue = value
+          largestKey = key
+        }
+      }
+      const totalCents = Math.round(bucket.grossAmount * 100)
+      cents[largestKey] += totalCents - allocated
+      return {
+        total: formatAmount(totalCents / 100),
+        freeAllowance: formatAmount(cents.freeAllowance / 100),
+        promotionDiscount: formatAmount(cents.promotionDiscount / 100),
+        voucherDiscount: formatAmount(cents.voucherDiscount / 100),
+        estimatedPayable: formatAmount(cents.estimatedPayable / 100),
+      }
+    }
+
     function formatTokens(value) {
       if (!Number.isFinite(value) || value <= 0) return '0'
       if (value < 1000) return String(value)
@@ -439,6 +472,7 @@ window.__ModuleLoader__.load({
           : 0
         const exhausted = coupon.eligibleUsed > coupon.faceValue
         const unpricedCount = data.lifetime.unpricedCalls
+        const spendParts = displaySpendParts(data.lifetime)
         // This is the current DSH user's own provider label, resolved from
         // their configuration on each request. Never a baked-in name.
         const modelHeading = typeof data.configuredModelName === 'string' && data.configuredModelName.length > 0
@@ -469,11 +503,11 @@ window.__ModuleLoader__.load({
             'aria-valuetext': `${t('couponUsedRecorded')} ${formatAmount(coupon.covered)}，${t('couponRemaining')} ${formatAmount(coupon.estimatedRemaining)} / ${formatFace(coupon.faceValue)}`,
           }, h('div', { className: 'zlm-fill', 'data-exhausted': String(exhausted), style: { width: `${usedPercent}%` } })),
           h('div', { className: 'zlm-equation' },
-            h('span', { className: 'zlm-equation-total' }, `${t('grossList')} `, h('b', null, formatAmount(data.lifetime.grossAmount))),
-            h('span', null, `= ${t('freeAllowance')} `, h('b', null, formatAmount(data.lifetime.freeAllowance))),
-            h('span', null, `+ ${t('activityDiscount')} `, h('b', null, formatAmount(data.lifetime.promotionDiscount))),
-            h('span', null, `+ ${t('couponUsedRecorded')} `, h('b', null, formatAmount(coupon.covered))),
-            h('span', null, `+ ${t('cashEstimate')} `, h('b', null, formatAmount(coupon.estimatedSelfPay)))),
+            h('span', { className: 'zlm-equation-total' }, `${t('grossList')} `, h('b', null, spendParts.total)),
+            h('span', null, `= ${t('freeAllowance')} `, h('b', null, spendParts.freeAllowance)),
+            h('span', null, `+ ${t('activityDiscount')} `, h('b', null, spendParts.promotionDiscount)),
+            h('span', null, `+ ${t('couponUsedRecorded')} `, h('b', null, spendParts.voucherDiscount)),
+            h('span', null, `+ ${t('cashEstimate')} `, h('b', null, spendParts.estimatedPayable))),
           h('p', { className: 'zlm-note' }, t('couponNote')),
           coupon.hasThirdPartyUsage
             ? h('p', { className: 'zlm-note zlm-note-warn' }, t('thirdPartyNote').replace('M', formatAmount(coupon.ineligibleUsed)))

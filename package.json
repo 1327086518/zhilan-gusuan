@@ -1,6 +1,6 @@
 {
   "name": "dsh-zhilan-meter",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "知澜用量估算：在 DSH 聊天输入框旁实时估算今日和本月的多模型花费、学生抵扣金消耗与预计现金支出。",
   "type": "module",
