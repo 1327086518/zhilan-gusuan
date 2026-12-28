@@ -27,6 +27,10 @@ const ready = ledger => {
   ledger.finishScan()
   return ledger
 }
+const assertSpendIdentity = bucket => {
+  const allocated = bucket.freeAllowance + bucket.promotionDiscount + bucket.voucherDiscount + bucket.estimatedPayable
+  assert.ok(Math.abs(bucket.grossAmount - allocated) < 1e-7, `${bucket.grossAmount} != ${allocated}`)
+}
 
 test('natural day attribution uses Asia/Shanghai and ignores inherited copies', () => {
   const ledger = ready(new UsageLedger())
@@ -174,6 +178,7 @@ test('DeepSeek Flash follows the official bill layers: free allowance, activity 
   assert.equal(report.today.estimatedPayable, 0)
   assert.ok(Math.abs(report.coupon.eligibleUsed - 8.901) < 1e-8)
   assert.ok(Math.abs(report.coupon.estimatedRemaining - 291.099) < 1e-8)
+  assertSpendIdentity(report.today)
 
   // The allowance is already consumed once per model; activity discount and
   // voucher still apply to later usage in the same period.
@@ -188,6 +193,7 @@ test('DeepSeek Flash follows the official bill layers: free allowance, activity 
   assert.ok(Math.abs(report.today.netAmount - 10.879) < 1e-8)
   assert.ok(Math.abs(report.today.voucherDiscount - 10.879) < 1e-8)
   assert.equal(report.today.estimatedPayable, 0)
+  assertSpendIdentity(report.today)
 })
 
 test('free allowance is consumed in the earliest period and never granted again in a later month', () => {
@@ -213,6 +219,30 @@ test('a small student voucher pays the post-promotion amount and the rest become
   assert.equal(report.coupon.estimatedRemaining, 0)
   assert.ok(Math.abs(report.coupon.estimatedSelfPay - 3.901) < 1e-8)
   assert.ok(Math.abs(report.today.estimatedPayable - 3.901) < 1e-8)
+})
+
+test('total spend is grossAmount and keeps growing after the voucher is exhausted', () => {
+  const ledger = ready(new UsageLedger({ coupon: { faceValue: 5 } }))
+  const time = Date.parse('2026-12-28T05:00:00Z')
+  ledger.addEvent('s', event(1, time, 'deepseek-v4.1-flash-1214', { inputTokens: 10_000_000, outputTokens: 0 }))
+  let report = ledger.report(time + 1000)
+  assert.equal(report.today.grossAmount, 10) // main “spend”, never capped at the voucher face value
+  assert.equal(report.today.estimatedPayable, 3.901)
+  assertSpendIdentity(report.today)
+
+  ledger.addEvent('s', event(2, time + 1000, 'deepseek-v4.1-flash-1214', { inputTokens: 10_000_000, outputTokens: 0 }))
+  report = ledger.report(time + 2000)
+  // Second ¥10 of usage: no allowance left, 1.1% activity discount = ¥0.11,
+  // no voucher left, so ¥9.89 is self-pay. Total spend still rises to ¥20.
+  assert.equal(report.today.grossAmount, 20)
+  assert.equal(report.today.freeAllowance, 1)
+  assert.ok(Math.abs(report.today.promotionDiscount - 0.209) < 1e-8)
+  assert.equal(report.today.voucherDiscount, 5) // voucher did not grow past its remaining balance
+  assert.ok(Math.abs(report.today.estimatedPayable - 13.791) < 1e-8)
+  assertSpendIdentity(report.today)
+  assertSpendIdentity(report.month)
+  assertSpendIdentity(report.lifetime)
+  assertSpendIdentity(report.models[0].today)
 })
 
 test('allowance and activity discount can be overridden for other accounts and plans', () => {

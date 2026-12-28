@@ -20,26 +20,24 @@ window.__ModuleLoader__.load({
       details: '知澜用量估算明细',
       eyebrow: '知澜 · 本机用量',
       title: '知澜用量估算',
-      estimateBadge: '按账单口径估算',
+      estimateBadge: '按目录原价估算',
       today: '今日',
       month: '本月',
-      todaySpend: '今日预计应付',
-      monthSpend: '本月预计应付',
+      todaySpend: '今日花费',
+      monthSpend: '本月花费',
       catalogShort: '目录用量',
-      todayPayable: '今日预计应付',
-      monthPayable: '本月预计应付',
       callsUnit: '次调用',
       couponTitle: '学生抵扣金',
       modelNameFallback: '用量估算',
       couponRemaining: '估算余额',
       couponUsedRecorded: '学生券已抵扣估算',
-      cashEstimate: '预计应付',
-      grossList: '目录原价',
+      cashEstimate: '预计自付',
+      grossList: '目录原价（总花费）',
       freeAllowance: '免费额度',
       activityDiscount: '活动优惠',
-      couponNote: '按本机记录估算：目录原价 − 免费额度 − 活动优惠，再用学生券抵扣；不代表服务商实际账单或卡券余额。',
-      thirdPartyNote: '另有 M 元来自不适用该券的第三方直供模型，已计入预计现金支出。',
-      couponExhausted: '本机记录的可抵扣消耗已超过券面额，超额部分已计入预计现金支出。',
+      couponNote: '主数字“花费”是未扣优惠的目录原价，等于免费额度、活动优惠、学生券已抵扣与预计自付之和；仅按本机记录估算，不代表官方账单或卡券余额。',
+      thirdPartyNote: '另有 M 元来自不适用该券的第三方直供模型，已计入预计自付。',
+      couponExhausted: '本机记录的可抵扣消耗已超过券面额，超额部分已计入预计自付。',
       models: '模型明细',
       modelsCaption: '本月实际调用',
       colModel: '模型',
@@ -68,26 +66,24 @@ window.__ModuleLoader__.load({
       details: 'Zhilan usage estimate details',
       eyebrow: 'Zhilan · local usage',
       title: 'Zhilan usage estimate',
-      estimateBadge: 'Bill-style estimate',
+      estimateBadge: 'List-price estimate',
       today: 'Today',
       month: 'This month',
-      todaySpend: 'Estimated payable today',
-      monthSpend: 'Estimated payable this month',
+      todaySpend: 'Spent today',
+      monthSpend: 'Spent this month',
       catalogShort: 'Catalog usage',
-      todayPayable: 'Estimated payable today',
-      monthPayable: 'Estimated payable this month',
       callsUnit: 'calls',
       couponTitle: 'Student credit',
       modelNameFallback: 'Usage estimate',
       couponRemaining: 'Estimated left',
       couponUsedRecorded: 'Estimated student voucher applied',
-      cashEstimate: 'Estimated payable',
-      grossList: 'List price',
+      cashEstimate: 'Estimated self-pay',
+      grossList: 'List price (total spend)',
       freeAllowance: 'Free allowance',
       activityDiscount: 'Activity discount',
-      couponNote: 'Estimated from this computer’s records: list price − free allowance − activity discount, then the student voucher. Not an official invoice or coupon balance.',
-      thirdPartyNote: 'M CNY comes from vendor-direct models outside this credit’s scope and is included in estimated cash due.',
-      couponExhausted: 'Recorded eligible usage exceeds the credit. The excess is included in estimated cash due.',
+      couponNote: 'The main “spend” is list-price usage before discounts: free allowance + activity discount + student voucher applied + estimated self-pay. Estimated from local records only; not an official invoice or coupon balance.',
+      thirdPartyNote: 'M CNY comes from vendor-direct models outside this credit’s scope and is included in estimated self-pay.',
+      couponExhausted: 'Recorded eligible usage exceeds the credit. The excess is included in estimated self-pay.',
       models: 'Models',
       modelsCaption: 'Used this month',
       colModel: 'Model',
@@ -151,6 +147,7 @@ window.__ModuleLoader__.load({
 .zlm-equation{display:flex;flex-wrap:wrap;gap:3px 10px;margin:0 0 9px;padding:7px 8px;border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 72%,transparent);font-size:11px;line-height:17px;color:var(--dsw-alias-label-secondary)}
 .zlm-equation span{white-space:nowrap}
 .zlm-equation b{font-weight:600;color:var(--dsw-alias-label-primary)}
+.zlm-equation .zlm-equation-total{flex-basis:100%;margin-bottom:1px}
 .zlm-coupon-foot{font-size:11px;line-height:17px;color:var(--dsw-alias-label-secondary)}
 .zlm-coupon-foot strong{color:var(--dsw-alias-label-primary);font-weight:600}
 .zlm-note{margin:7px 0 0;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:17px}
@@ -268,7 +265,7 @@ window.__ModuleLoader__.load({
 
     function modelAmount(bucket, t) {
       if (bucket.pricedCalls === 0 && bucket.unpricedCalls > 0) return { text: t('unpriced'), unpriced: true }
-      return { text: formatAmount(bucket.amount, bucket.unpricedCalls), unpriced: false }
+      return { text: formatAmount(bucket.grossAmount, bucket.unpricedCalls), unpriced: false }
     }
 
     function Meter(props) {
@@ -378,15 +375,16 @@ window.__ModuleLoader__.load({
       const warningText = warnings.join(' ')
       const todayText = ready ? formatAmount(data.today.amount, data.today.unpricedCalls) : '—'
       const monthText = ready ? formatAmount(data.month.amount, data.month.unpricedCalls) : '—'
-      // Headline amounts are what the user would actually pay after the
-      // allowance, activity discount and student voucher. Catalog usage
-      // remains visible one level down for reconciliation.
-      const todayPayableText = ready ? formatAmount(data.today.estimatedPayable, data.today.unpricedCalls) : '—'
-      const monthPayableText = ready ? formatAmount(data.month.estimatedPayable, data.month.unpricedCalls) : '—'
+      // The approved C definition labels total list-price consumption as
+      // "spend". It is independent of discounts and is never capped by the
+      // student voucher: free allowance + activity discount + voucher +
+      // estimated self-pay always adds up to grossAmount.
+      const todaySpendText = ready ? formatAmount(data.today.grossAmount, data.today.unpricedCalls) : '—'
+      const monthSpendText = ready ? formatAmount(data.month.grossAmount, data.month.unpricedCalls) : '—'
       const ariaLabel = loading
         ? t('loading')
         : failed ? `${t('loadError')}. ${t('openAria')}`
-          : `${t('title')}. ${t('todayPayable')} ${todayPayableText}. ${t('monthPayable')} ${monthPayableText}.${warnings.length > 0 ? ` ${warningText}` : ''} ${t('openAria')}`
+          : `${t('title')}. ${t('todaySpend')} ${todaySpendText}. ${t('monthSpend')} ${monthSpendText}.${warnings.length > 0 ? ` ${warningText}` : ''} ${t('openAria')}`
 
       let triggerContent
       if (loading) {
@@ -407,10 +405,10 @@ window.__ModuleLoader__.load({
           h('span', { className: 'zlm-trigger-sep', key: 'sep', 'aria-hidden': true }),
           h('span', { className: 'zlm-metric', key: 'today' },
             h('span', { className: 'zlm-metric-label' }, t('today')),
-            h('strong', { className: 'zlm-metric-value' }, todayPayableText)),
+            h('strong', { className: 'zlm-metric-value' }, todaySpendText)),
           h('span', { className: 'zlm-metric', key: 'month' },
             h('span', { className: 'zlm-metric-label' }, t('month')),
-            h('strong', { className: 'zlm-metric-value' }, monthPayableText)),
+            h('strong', { className: 'zlm-metric-value' }, monthSpendText)),
           warnings.length > 0 ? h('span', { className: 'zlm-dot-warn', key: 'warn', 'aria-hidden': true }, '!') : null,
           chevronIcon(),
         ]
@@ -450,11 +448,11 @@ window.__ModuleLoader__.load({
         const summaries = h('div', { className: 'zlm-summary' },
           h('div', { className: 'zlm-stat' },
             h('div', { className: 'zlm-stat-label' }, t('todaySpend')),
-            h('div', { className: 'zlm-stat-value' }, todayPayableText),
+            h('div', { className: 'zlm-stat-value' }, todaySpendText),
             h('div', { className: 'zlm-stat-sub' }, `${data.today.key.slice(5)} · ${t('catalogShort')} ${todayText}`)),
           h('div', { className: 'zlm-stat' },
             h('div', { className: 'zlm-stat-label' }, t('monthSpend')),
-            h('div', { className: 'zlm-stat-value' }, monthPayableText),
+            h('div', { className: 'zlm-stat-value' }, monthSpendText),
             h('div', { className: 'zlm-stat-sub' }, `${data.month.key} · ${t('catalogShort')} ${monthText}`)))
 
         const couponBlock = !coupon.enabled ? null : h('section', { className: 'zlm-coupon', 'aria-label': `${modelHeading} · ${t('couponTitle')}` },
@@ -470,13 +468,12 @@ window.__ModuleLoader__.load({
             'aria-valuenow': Number(Math.min(coupon.covered, coupon.faceValue).toFixed(2)),
             'aria-valuetext': `${t('couponUsedRecorded')} ${formatAmount(coupon.covered)}，${t('couponRemaining')} ${formatAmount(coupon.estimatedRemaining)} / ${formatFace(coupon.faceValue)}`,
           }, h('div', { className: 'zlm-fill', 'data-exhausted': String(exhausted), style: { width: `${usedPercent}%` } })),
-          h('div', { className: 'zlm-equation', 'aria-label': t('couponNote') },
-            h('span', null, `${t('grossList')} `, h('b', null, formatAmount(data.lifetime.grossAmount))),
-            h('span', null, `− ${t('freeAllowance')} `, h('b', null, formatAmount(data.lifetime.freeAllowance))),
-            h('span', null, `− ${t('activityDiscount')} `, h('b', null, formatAmount(data.lifetime.promotionDiscount)))),
-          h('div', { className: 'zlm-coupon-foot' },
-            h('span', null, `${t('couponUsedRecorded')} `, h('strong', null, formatAmount(coupon.covered))),
-            h('span', null, `${t('cashEstimate')} `, h('strong', null, formatAmount(coupon.estimatedSelfPay)))),
+          h('div', { className: 'zlm-equation' },
+            h('span', { className: 'zlm-equation-total' }, `${t('grossList')} `, h('b', null, formatAmount(data.lifetime.grossAmount))),
+            h('span', null, `= ${t('freeAllowance')} `, h('b', null, formatAmount(data.lifetime.freeAllowance))),
+            h('span', null, `+ ${t('activityDiscount')} `, h('b', null, formatAmount(data.lifetime.promotionDiscount))),
+            h('span', null, `+ ${t('couponUsedRecorded')} `, h('b', null, formatAmount(coupon.covered))),
+            h('span', null, `+ ${t('cashEstimate')} `, h('b', null, formatAmount(coupon.estimatedSelfPay)))),
           h('p', { className: 'zlm-note' }, t('couponNote')),
           coupon.hasThirdPartyUsage
             ? h('p', { className: 'zlm-note zlm-note-warn' }, t('thirdPartyNote').replace('M', formatAmount(coupon.ineligibleUsed)))
