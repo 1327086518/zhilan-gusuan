@@ -1,0 +1,99 @@
+/**
+ * Host half of the Zhilan usage meter.
+ *
+ * It replays the official DSH logical session corpus once, then folds the
+ * post-commit session/event feed. Only aggregated numbers and token counts
+ * leave the Host; message text is never copied into the ledger or the route.
+ */
+
+import { UsageLedger } from './lib/ledger.js'
+
+export const name = 'dsh-zhilan-meter'
+export const inject = ['sessionQuery', 'webServer']
+export const SNAPSHOT_PATH = '/api/zhilan-meter/snapshot'
+
+function json(resource, status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+  })
+}
+
+export function apply(ctx, config = {}) {
+  const ledger = new UsageLedger({
+    provider: config?.provider,
+    tariffs: config?.tariffs,
+    coupon: config?.coupon,
+  })
+  let disposed = false
+  let retryTimer = null
+
+  const initialize = async () => {
+    ledger.status = 'loading'
+    ledger.lastError = null
+    try {
+      const records = await ctx.sessionQuery.listSessions()
+      if (disposed) return
+      ledger.scan.total = records.length
+      ledger.scan.loaded = 0
+      ledger.scan.failed = 0
+      for (const record of records) {
+        if (disposed) return
+        const id = record?.header?.id
+        try {
+          const snapshot = await ctx.sessionQuery.readSession(id)
+          if (disposed) return
+          ledger.addSnapshot(snapshot)
+        } catch (error) {
+          ledger.scan.failed += 1
+          console.warn(`[dsh-zhilan-meter] Could not read session ${String(id)}: ${error?.message ?? error}`)
+        }
+        ledger.scan.loaded += 1
+      }
+      if (!disposed) ledger.finishScan()
+    } catch (error) {
+      if (disposed) return
+      ledger.scan.failed += 1
+      ledger.failScan(error)
+      console.warn(`[dsh-zhilan-meter] Could not list sessions: ${error?.message ?? error}`)
+      retryTimer = setTimeout(() => {
+        retryTimer = null
+        if (!disposed) void initialize()
+      }, 5000)
+    }
+  }
+
+  ctx.effect(() => {
+    const off = ctx.on('session/event', (session, event) => {
+      if (event?.type !== 'assistant/message') return
+      const sessionId = session?.header?.id ?? session?.id
+      ledger.addEvent(sessionId, event, session?.inheritedEventCount ?? 0)
+    })
+    void initialize()
+    return () => {
+      disposed = true
+      if (retryTimer !== null) {
+        clearTimeout(retryTimer)
+        retryTimer = null
+      }
+      if (typeof off === 'function') off()
+    }
+  })
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: SNAPSHOT_PATH,
+    // Default web-server policy: a live, authenticated DSH peer is required.
+    resource: async () => {
+      try {
+        return json(null, 200, ledger.report())
+      } catch (error) {
+        console.warn(`[dsh-zhilan-meter] Could not build usage report: ${error?.message ?? error}`)
+        return json(null, 500, { error: 'usage_report_failed' })
+      }
+    },
+  }))
+}

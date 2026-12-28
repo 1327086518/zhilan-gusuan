@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Zhilan usage estimate",
+    "description": "Zhilan usage estimate: shows estimated model spending for today and this month beside the composer, with per-model totals and student credit tracking.",
+    "detail": "docs/DETAIL.md"
+  }
+}

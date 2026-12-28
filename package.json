@@ -1,0 +1,49 @@
+{
+  "name": "dsh-zhilan-meter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "知澜用量估算：在 DSH 聊天输入框旁实时估算今日和本月的多模型花费、学生抵扣金消耗与预计现金支出。",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "scripts": {
+    "check": "node --check index.js && node --check client.js && node --check lib/catalog.js && node --check lib/pricing.js && node --check lib/ledger.js",
+    "test": "node --test test/pricing.test.mjs test/ledger.test.mjs test/host.test.mjs"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.5",
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/1327086518/zhilan-gusuan.git"
+  },
+  "homepage": "https://github.com/1327086518/zhilan-gusuan#readme",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}
