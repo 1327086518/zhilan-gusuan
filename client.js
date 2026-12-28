@@ -20,18 +20,24 @@ window.__ModuleLoader__.load({
       details: '知澜用量估算明细',
       eyebrow: '知澜 · 本机用量',
       title: '知澜用量估算',
-      estimateBadge: '按目录价估算',
+      estimateBadge: '按账单口径估算',
       today: '今日',
       month: '本月',
-      todaySpend: '今日消耗估算',
-      monthSpend: '本月消耗估算',
+      todaySpend: '今日预计应付',
+      monthSpend: '本月预计应付',
+      catalogShort: '目录用量',
+      todayPayable: '今日预计应付',
+      monthPayable: '本月预计应付',
       callsUnit: '次调用',
       couponTitle: '学生抵扣金',
       modelNameFallback: '用量估算',
       couponRemaining: '估算余额',
-      couponUsedRecorded: '本机已记录可抵扣',
-      cashEstimate: '预计现金支出',
-      couponNote: '仅按本机 DSH 记录和公开目录价估算；学生抵扣金余额不代表服务商实际账单或卡券余额。',
+      couponUsedRecorded: '学生券已抵扣估算',
+      cashEstimate: '预计应付',
+      grossList: '目录原价',
+      freeAllowance: '免费额度',
+      activityDiscount: '活动优惠',
+      couponNote: '按本机记录估算：目录原价 − 免费额度 − 活动优惠，再用学生券抵扣；不代表服务商实际账单或卡券余额。',
       thirdPartyNote: '另有 M 元来自不适用该券的第三方直供模型，已计入预计现金支出。',
       couponExhausted: '本机记录的可抵扣消耗已超过券面额，超额部分已计入预计现金支出。',
       models: '模型明细',
@@ -43,7 +49,7 @@ window.__ModuleLoader__.load({
       partialScan: '部分历史会话读取失败，金额可能偏低。',
       sourceNote: '目录价快照',
       updated: '更新于',
-      scopeNote: '只统计本机 DSH 的模型会话（含子代理）；不含其他软件、设备、优惠活动或免费额度。',
+      scopeNote: '仅统计本机 DSH 模型用量（含子代理）；不含其他软件、设备或其他账号。',
       noModels: '本月还没有知澜调用记录。',
       inputShort: '入',
       outputShort: '出',
@@ -62,18 +68,24 @@ window.__ModuleLoader__.load({
       details: 'Zhilan usage estimate details',
       eyebrow: 'Zhilan · local usage',
       title: 'Zhilan usage estimate',
-      estimateBadge: 'List-price estimate',
+      estimateBadge: 'Bill-style estimate',
       today: 'Today',
       month: 'This month',
-      todaySpend: 'Estimated today',
-      monthSpend: 'Estimated this month',
+      todaySpend: 'Estimated payable today',
+      monthSpend: 'Estimated payable this month',
+      catalogShort: 'Catalog usage',
+      todayPayable: 'Estimated payable today',
+      monthPayable: 'Estimated payable this month',
       callsUnit: 'calls',
       couponTitle: 'Student credit',
       modelNameFallback: 'Usage estimate',
       couponRemaining: 'Estimated left',
-      couponUsedRecorded: 'Eligible usage recorded here',
-      cashEstimate: 'Estimated cash due',
-      couponNote: 'Estimated only from this computer’s DSH records and public list prices. The student credit balance is not an official invoice or coupon balance.',
+      couponUsedRecorded: 'Estimated student voucher applied',
+      cashEstimate: 'Estimated payable',
+      grossList: 'List price',
+      freeAllowance: 'Free allowance',
+      activityDiscount: 'Activity discount',
+      couponNote: 'Estimated from this computer’s records: list price − free allowance − activity discount, then the student voucher. Not an official invoice or coupon balance.',
       thirdPartyNote: 'M CNY comes from vendor-direct models outside this credit’s scope and is included in estimated cash due.',
       couponExhausted: 'Recorded eligible usage exceeds the credit. The excess is included in estimated cash due.',
       models: 'Models',
@@ -85,7 +97,7 @@ window.__ModuleLoader__.load({
       partialScan: 'Some historical sessions could not be read, so totals may be low.',
       sourceNote: 'Price snapshot',
       updated: 'Updated',
-      scopeNote: 'Local DSH model sessions only, including subagents. Other apps, devices, promotions and free allowances are excluded.',
+      scopeNote: 'Local DSH model usage only, including subagents. Other apps, devices and accounts are excluded.',
       noModels: 'No Zhilan calls recorded this month yet.',
       inputShort: 'in',
       outputShort: 'out',
@@ -136,6 +148,9 @@ window.__ModuleLoader__.load({
 .zlm-track{height:6px;margin:9px 0 8px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);overflow:hidden}
 .zlm-fill{height:100%;min-width:0;border-radius:inherit;background:var(--dsw-alias-brand-primary);transition:width .25s ease}
 .zlm-fill[data-exhausted="true"]{background:var(--dsw-alias-state-warn-primary)}
+.zlm-equation{display:flex;flex-wrap:wrap;gap:3px 10px;margin:0 0 9px;padding:7px 8px;border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 72%,transparent);font-size:11px;line-height:17px;color:var(--dsw-alias-label-secondary)}
+.zlm-equation span{white-space:nowrap}
+.zlm-equation b{font-weight:600;color:var(--dsw-alias-label-primary)}
 .zlm-coupon-foot{font-size:11px;line-height:17px;color:var(--dsw-alias-label-secondary)}
 .zlm-coupon-foot strong{color:var(--dsw-alias-label-primary);font-weight:600}
 .zlm-note{margin:7px 0 0;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:17px}
@@ -363,10 +378,15 @@ window.__ModuleLoader__.load({
       const warningText = warnings.join(' ')
       const todayText = ready ? formatAmount(data.today.amount, data.today.unpricedCalls) : '—'
       const monthText = ready ? formatAmount(data.month.amount, data.month.unpricedCalls) : '—'
+      // Headline amounts are what the user would actually pay after the
+      // allowance, activity discount and student voucher. Catalog usage
+      // remains visible one level down for reconciliation.
+      const todayPayableText = ready ? formatAmount(data.today.estimatedPayable, data.today.unpricedCalls) : '—'
+      const monthPayableText = ready ? formatAmount(data.month.estimatedPayable, data.month.unpricedCalls) : '—'
       const ariaLabel = loading
         ? t('loading')
         : failed ? `${t('loadError')}. ${t('openAria')}`
-          : `${t('title')}. ${t('today')} ${todayText}. ${t('month')} ${monthText}.${warnings.length > 0 ? ` ${warningText}` : ''} ${t('openAria')}`
+          : `${t('title')}. ${t('todayPayable')} ${todayPayableText}. ${t('monthPayable')} ${monthPayableText}.${warnings.length > 0 ? ` ${warningText}` : ''} ${t('openAria')}`
 
       let triggerContent
       if (loading) {
@@ -387,10 +407,10 @@ window.__ModuleLoader__.load({
           h('span', { className: 'zlm-trigger-sep', key: 'sep', 'aria-hidden': true }),
           h('span', { className: 'zlm-metric', key: 'today' },
             h('span', { className: 'zlm-metric-label' }, t('today')),
-            h('strong', { className: 'zlm-metric-value' }, todayText)),
+            h('strong', { className: 'zlm-metric-value' }, todayPayableText)),
           h('span', { className: 'zlm-metric', key: 'month' },
             h('span', { className: 'zlm-metric-label' }, t('month')),
-            h('strong', { className: 'zlm-metric-value' }, monthText)),
+            h('strong', { className: 'zlm-metric-value' }, monthPayableText)),
           warnings.length > 0 ? h('span', { className: 'zlm-dot-warn', key: 'warn', 'aria-hidden': true }, '!') : null,
           chevronIcon(),
         ]
@@ -417,7 +437,7 @@ window.__ModuleLoader__.load({
         const coupon = data.coupon
         const displayModels = data.models.filter(model => model.month.calls > 0 || model.today.calls > 0)
         const usedPercent = coupon.faceValue > 0
-          ? Math.max(0, Math.min(100, (coupon.eligibleUsed / coupon.faceValue) * 100))
+          ? Math.max(0, Math.min(100, (coupon.covered / coupon.faceValue) * 100))
           : 0
         const exhausted = coupon.eligibleUsed > coupon.faceValue
         const unpricedCount = data.lifetime.unpricedCalls
@@ -430,12 +450,12 @@ window.__ModuleLoader__.load({
         const summaries = h('div', { className: 'zlm-summary' },
           h('div', { className: 'zlm-stat' },
             h('div', { className: 'zlm-stat-label' }, t('todaySpend')),
-            h('div', { className: 'zlm-stat-value' }, todayText),
-            h('div', { className: 'zlm-stat-sub' }, `${data.today.key.slice(5)} · ${data.today.calls} ${t('callsUnit')}`)),
+            h('div', { className: 'zlm-stat-value' }, todayPayableText),
+            h('div', { className: 'zlm-stat-sub' }, `${data.today.key.slice(5)} · ${t('catalogShort')} ${todayText}`)),
           h('div', { className: 'zlm-stat' },
             h('div', { className: 'zlm-stat-label' }, t('monthSpend')),
-            h('div', { className: 'zlm-stat-value' }, monthText),
-            h('div', { className: 'zlm-stat-sub' }, `${data.month.key} · ${data.month.calls} ${t('callsUnit')}`)))
+            h('div', { className: 'zlm-stat-value' }, monthPayableText),
+            h('div', { className: 'zlm-stat-sub' }, `${data.month.key} · ${t('catalogShort')} ${monthText}`)))
 
         const couponBlock = !coupon.enabled ? null : h('section', { className: 'zlm-coupon', 'aria-label': `${modelHeading} · ${t('couponTitle')}` },
           h('div', { className: 'zlm-coupon-head' },
@@ -447,11 +467,15 @@ window.__ModuleLoader__.load({
             'aria-label': t('couponProgress'),
             'aria-valuemin': 0,
             'aria-valuemax': coupon.faceValue,
-            'aria-valuenow': Number(Math.min(coupon.eligibleUsed, coupon.faceValue).toFixed(2)),
-            'aria-valuetext': `${t('couponUsedRecorded')} ${formatAmount(coupon.eligibleUsed)}，${t('couponRemaining')} ${formatAmount(coupon.estimatedRemaining)} / ${formatFace(coupon.faceValue)}`,
+            'aria-valuenow': Number(Math.min(coupon.covered, coupon.faceValue).toFixed(2)),
+            'aria-valuetext': `${t('couponUsedRecorded')} ${formatAmount(coupon.covered)}，${t('couponRemaining')} ${formatAmount(coupon.estimatedRemaining)} / ${formatFace(coupon.faceValue)}`,
           }, h('div', { className: 'zlm-fill', 'data-exhausted': String(exhausted), style: { width: `${usedPercent}%` } })),
+          h('div', { className: 'zlm-equation', 'aria-label': t('couponNote') },
+            h('span', null, `${t('grossList')} `, h('b', null, formatAmount(data.lifetime.grossAmount))),
+            h('span', null, `− ${t('freeAllowance')} `, h('b', null, formatAmount(data.lifetime.freeAllowance))),
+            h('span', null, `− ${t('activityDiscount')} `, h('b', null, formatAmount(data.lifetime.promotionDiscount)))),
           h('div', { className: 'zlm-coupon-foot' },
-            h('span', null, `${t('couponUsedRecorded')} `, h('strong', null, formatAmount(coupon.eligibleUsed))),
+            h('span', null, `${t('couponUsedRecorded')} `, h('strong', null, formatAmount(coupon.covered))),
             h('span', null, `${t('cashEstimate')} `, h('strong', null, formatAmount(coupon.estimatedSelfPay)))),
           h('p', { className: 'zlm-note' }, t('couponNote')),
           coupon.hasThirdPartyUsage

@@ -56,7 +56,7 @@ test('natural day attribution uses Asia/Shanghai and ignores inherited copies', 
       event(1, Date.parse('2026-12-28T16:00:00Z'), 'qwen4-max', cheapQwen),
     ],
   })
-  assert.equal(forked.report().lifetime.calls, 1)
+  assert.equal(forked.report(Date.parse('2026-12-28T17:00:00Z')).lifetime.calls, 1)
 })
 
 test('calendar month resets on the first at Shanghai midnight', () => {
@@ -155,4 +155,75 @@ test('the disabled-credit option reports all priced usage as cash due', () => {
   assert.equal(report.coupon.enabled, false)
   assert.equal(report.coupon.estimatedRemaining, 0)
   assert.ok(Math.abs(report.coupon.estimatedSelfPay - 42) < 1e-8)
+})
+
+test('DeepSeek Flash follows the official bill layers: free allowance, activity discount, voucher, payable', () => {
+  const ledger = ready(new UsageLedger())
+  const offPeak = Date.parse('2026-12-28T05:00:00Z') // 13:00 Shanghai, ¥1 / million input
+  // 10M uncached input -> ¥10.00 raw list price.
+  ledger.addEvent('s', event(1, offPeak, 'deepseek-v4.1-flash-1214', {
+    inputTokens: 10_000_000, outputTokens: 0,
+  }))
+  let report = ledger.report(offPeak + 1000)
+  assert.ok(Math.abs(report.today.grossAmount - 10) < 1e-8)
+  assert.ok(Math.abs(report.today.freeAllowance - 1) < 1e-8)
+  assert.ok(Math.abs(report.today.amount - 9) < 1e-8) // official-style catalog usage total
+  assert.ok(Math.abs(report.today.promotionDiscount - 0.099) < 1e-8)
+  assert.ok(Math.abs(report.today.netAmount - 8.901) < 1e-8)
+  assert.ok(Math.abs(report.today.voucherDiscount - 8.901) < 1e-8)
+  assert.equal(report.today.estimatedPayable, 0)
+  assert.ok(Math.abs(report.coupon.eligibleUsed - 8.901) < 1e-8)
+  assert.ok(Math.abs(report.coupon.estimatedRemaining - 291.099) < 1e-8)
+
+  // The allowance is already consumed once per model; activity discount and
+  // voucher still apply to later usage in the same period.
+  ledger.addEvent('s', event(2, offPeak + 1000, 'deepseek-v4.1-flash-1214', {
+    inputTokens: 2_000_000, outputTokens: 0,
+  }))
+  report = ledger.report(offPeak + 2000)
+  assert.ok(Math.abs(report.today.grossAmount - 12) < 1e-8)
+  assert.ok(Math.abs(report.today.freeAllowance - 1) < 1e-8)
+  assert.ok(Math.abs(report.today.amount - 11) < 1e-8)
+  assert.ok(Math.abs(report.today.promotionDiscount - 0.121) < 1e-8)
+  assert.ok(Math.abs(report.today.netAmount - 10.879) < 1e-8)
+  assert.ok(Math.abs(report.today.voucherDiscount - 10.879) < 1e-8)
+  assert.equal(report.today.estimatedPayable, 0)
+})
+
+test('free allowance is consumed in the earliest period and never granted again in a later month', () => {
+  const ledger = ready(new UsageLedger())
+  const november = Date.parse('2026-11-30T15:00:00Z') // Nov 30 23:00 Shanghai
+  const december = Date.parse('2026-11-30T16:00:00Z') // Dec 1 00:00 Shanghai
+  ledger.addEvent('s', event(1, november, 'deepseek-v4.1-flash-1214', { inputTokens: 10_000_000, outputTokens: 0 }))
+  ledger.addEvent('s', event(2, december, 'deepseek-v4.1-flash-1214', { inputTokens: 2_000_000, outputTokens: 0 }))
+  const report = ledger.report(Date.parse('2026-12-28T05:00:00Z'))
+  assert.ok(Math.abs(report.month.grossAmount - 2) < 1e-8)
+  assert.equal(report.month.freeAllowance, 0)
+  assert.ok(Math.abs(report.month.amount - 2) < 1e-8)
+  assert.ok(Math.abs(report.lifetime.freeAllowance - 1) < 1e-8)
+})
+
+test('a small student voucher pays the post-promotion amount and the rest becomes payable', () => {
+  const ledger = ready(new UsageLedger({ coupon: { faceValue: 5 } }))
+  const time = Date.parse('2026-12-28T05:00:00Z')
+  ledger.addEvent('s', event(1, time, 'deepseek-v4.1-flash-1214', { inputTokens: 10_000_000, outputTokens: 0 }))
+  const report = ledger.report(time + 1000)
+  // 10 - 1 free allowance = 9 catalog; - 0.099 activity = 8.901 net.
+  assert.ok(Math.abs(report.coupon.covered - 5) < 1e-8)
+  assert.equal(report.coupon.estimatedRemaining, 0)
+  assert.ok(Math.abs(report.coupon.estimatedSelfPay - 3.901) < 1e-8)
+  assert.ok(Math.abs(report.today.estimatedPayable - 3.901) < 1e-8)
+})
+
+test('allowance and activity discount can be overridden for other accounts and plans', () => {
+  const ledger = ready(new UsageLedger({
+    tariffs: { 'deepseek-v4.1-flash-1214': { freeAllowanceCny: 0, activityDiscountRate: 0 } },
+  }))
+  const time = Date.parse('2026-12-28T05:00:00Z')
+  ledger.addEvent('s', event(1, time, 'deepseek-v4.1-flash-1214', { inputTokens: 10_000_000, outputTokens: 0 }))
+  const report = ledger.report(time + 1000)
+  assert.equal(report.today.freeAllowance, 0)
+  assert.equal(report.today.promotionDiscount, 0)
+  assert.ok(Math.abs(report.today.amount - 10) < 1e-8)
+  assert.ok(Math.abs(report.coupon.estimatedRemaining - 290) < 1e-8)
 })
