@@ -8,6 +8,7 @@
 
 import { UsageLedger } from './lib/ledger.js'
 import { resolveConfiguredModelName } from './lib/provider-name.js'
+import { EstimateSyncAgent, syncOptions } from './lib/sync-agent.js'
 
 export const name = 'dsh-zhilan-meter'
 export const inject = ['sessionQuery', 'webServer']
@@ -47,6 +48,26 @@ export function apply(ctx, config = {}) {
   })
   let disposed = false
   let retryTimer = null
+  let syncAgent = null
+  const syncConfig = syncOptions(config)
+  if (syncConfig) {
+    try {
+      syncAgent = new EstimateSyncAgent({
+        ledger,
+        url: syncConfig.url,
+        token: syncConfig.token,
+        statePath: syncConfig.statePath,
+        debounceMs: syncConfig.debounceMs,
+        heartbeatMs: syncConfig.heartbeatMs,
+        requestTimeoutMs: syncConfig.requestTimeoutMs,
+        retryBaseMs: syncConfig.retryBaseMs,
+        retryMaxMs: syncConfig.retryMaxMs,
+        getMeta: () => ({ modelName: currentModelName(ctx, ledger.provider) }),
+      })
+    } catch (error) {
+      console.warn(`[dsh-zhilan-meter] Sync is disabled: ${error?.message ?? error}`)
+    }
+  }
 
   const initialize = async () => {
     ledger.status = 'loading'
@@ -70,7 +91,10 @@ export function apply(ctx, config = {}) {
         }
         ledger.scan.loaded += 1
       }
-      if (!disposed) ledger.finishScan()
+      if (!disposed) {
+        ledger.finishScan()
+        syncAgent?.notify()
+      }
     } catch (error) {
       if (disposed) return
       ledger.scan.failed += 1
@@ -87,11 +111,17 @@ export function apply(ctx, config = {}) {
     const off = ctx.on('session/event', (session, event) => {
       if (event?.type !== 'assistant/message') return
       const sessionId = session?.header?.id ?? session?.id
-      ledger.addEvent(sessionId, event, session?.inheritedEventCount ?? 0)
+      if (ledger.addEvent(sessionId, event, session?.inheritedEventCount ?? 0)) syncAgent?.notify()
     })
     void initialize()
+    if (syncAgent) {
+      void syncAgent.start().catch(error => {
+        console.warn(`[dsh-zhilan-meter] Sync did not start: ${error?.name ?? 'error'}`)
+      })
+    }
     return () => {
       disposed = true
+      syncAgent?.stop()
       if (retryTimer !== null) {
         clearTimeout(retryTimer)
         retryTimer = null
