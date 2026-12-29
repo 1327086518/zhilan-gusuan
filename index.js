@@ -43,6 +43,7 @@ function json(resource, status, body) {
 export function apply(ctx, config = {}) {
   const ledger = new UsageLedger({
     provider: config?.provider,
+    providers: config?.providers,
     tariffs: config?.tariffs,
     coupon: config?.coupon,
   })
@@ -62,6 +63,7 @@ export function apply(ctx, config = {}) {
         requestTimeoutMs: syncConfig.requestTimeoutMs,
         retryBaseMs: syncConfig.retryBaseMs,
         retryMaxMs: syncConfig.retryMaxMs,
+        trackRoute: syncConfig.trackRoute === true,
         getMeta: () => ({ modelName: currentModelName(ctx, ledger.provider) }),
       })
     } catch (error) {

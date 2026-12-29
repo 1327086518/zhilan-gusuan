@@ -37,6 +37,7 @@ sync:
 - 插件在自己的 Host 进程内上报，不依赖知澜面板保持打开；历史扫描完成后首次送达，之后成功调用带来新数据时自动合并上报，约每 60 秒心跳一次；失败按退避重试，重启后重新扫描会话。
 - v0.6.0 的协议版本二只发送原始计量：按上海自然日、模型、小时汇总的输入、输出、缓存命中、缓存写入 Token 和调用次数，以及扫描完整性、是否使用自定义费率。它不发送本地面板算出的金额；金额由接收端独立按模型、时段、Token 计算。不含会话 ID、提示词、回复、工具参数、API Key、百炼／DSH 登录凭据。
 - 本地交付状态记在用户目录 `.dsh/zhilan-sync/device-*.json`，其中只有随机安装标识和修订号，不含设备凭据。若该文件丢失或更换，需要接收端管理员重置该设备的修订流，避免旧请求覆盖新数据。
+- v0.7 同步协议 v3 可在原始分钟桶上附带 DSH 的 provider 路由 ID（只上报路由名，不上报 API Key、端点或凭据）。在同步配置中开启 `sync.trackRoute: true` 并按每把真实 Key 配置独立路由；首次启用时刻会写入本地交付状态，重启不重置，早于该时刻回放的旧事件保持无路由并继续由中央按历史规则处理。中央用 `bind-provider` 把路由映射到官方 Key ID；未知路由显示为未归属，不猜。
 - 知澜本地面板仍按原有规则计价和分摊优惠。接收端只用标准内置费率计算目录原价，不推算抵扣或实际应付；改了自定义费率的客户端会被标出，不会混入标准价估算。接收端不会把这些数字写进阿里云账单或按 Key 分摊。
 
 没有同步配置时仍没有外部请求。启用后唯一的额外出站请求是向指定的同步地址提交上述聚合数据。
@@ -51,11 +52,11 @@ sync:
 
 安装包位于 [`dist`](./dist) 目录：
 
-- [dsh-zhilan-meter-0.6.0.zip](./dist/dsh-zhilan-meter-0.6.0.zip)：Windows 推荐。解压后得到 `dsh-zhilan-meter` 文件夹，在 DSH 的「插件」中选择添加本地插件并选中该文件夹。
-- [dsh-zhilan-meter-0.6.0.tgz](./dist/dsh-zhilan-meter-0.6.0.tgz)：npm 风格压缩包。解压后选中包含 `package.json` 的目录进行安装。
+- [dsh-zhilan-meter-0.7.1.zip](./dist/dsh-zhilan-meter-0.7.1.zip)：Windows 推荐。解压后得到 `dsh-zhilan-meter` 文件夹，在 DSH 的「插件」中选择添加本地插件并选中该文件夹。
+- [dsh-zhilan-meter-0.7.1.tgz](./dist/dsh-zhilan-meter-0.7.1.tgz)：npm 风格压缩包。解压后选中包含 `package.json` 的目录进行安装。
 - [SHA256SUMS.txt](./dist/SHA256SUMS.txt)：两个安装包的 SHA-256 校验值。
 
-两个压缩包都是运行时产物（package name：`dsh-zhilan-meter`，version：`0.6.0`）；完整源码与测试保留在仓库根目录。其他电脑要作为客户端使用，需要安装这个带原始计量上报能力的版本。
+两个压缩包都是运行时产物（package name：`dsh-zhilan-meter`，version：`0.7.1`）；完整源码与测试保留在仓库根目录。其他电脑要作为客户端使用，需要安装这个带原始计量上报能力的版本。v0.6.1 增加上海分钟桶，让同一台电脑中途换 API Key 时中央能按时间分段归账；v0.7.0 进一步支持在分钟桶上附带 DSH 的 provider 路由 ID（只上报路由名，不上报 API Key 或凭据），配合账钥的 `bind-provider` 区分同时使用的多把 Key。v0.7.1 适配 DSH Desktop `0.4.0-rc.1`（`engines.dsh: ^0.4.0-rc.1`），继续使用 `sessionQuery`、`webServer`、`session/event`、`llm.listProviders()`、`slots` 与 `locale`，计量口径、面板与同步协议不变。旧 v0.6.x 客户端仍兼容，但只能按历史时段／模型规则归属。
 
 ## 校验与测试
 

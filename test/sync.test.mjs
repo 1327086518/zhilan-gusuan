@@ -127,3 +127,31 @@ test('new usage while a request is in flight is delivered afterwards', async () 
     await rm(directory, { recursive: true, force: true })
   }
 })
+
+test('route tracking starts once, persists its start time, and is not reset by a restart', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'zhilan-route-sync-test-'))
+  try {
+    const statePath = join(directory, 'state.json')
+    const ledger = new UsageLedger({ providers: ['aliyun-feilong'] })
+    ledger.finishScan()
+    const startedAt = Date.parse('2026-12-28T15:30:00Z')
+    const make = now => new EstimateSyncAgent({
+      ledger, url: 'http://127.0.0.1:9/v1/estimate', token: 'test-secret-token-0123456789', statePath,
+      fetchImpl: async () => new Response('{}', { status: 200 }), debounceMs: 60_000, heartbeatMs: 60_000,
+      trackRoute: true, now: () => now, warn: () => {},
+    })
+    const first = make(startedAt)
+    await first.start()
+    assert.equal(ledger.routeTrackingSince, startedAt)
+    const saved = JSON.parse(await readFile(statePath, 'utf8'))
+    assert.equal(saved.routeTrackingSince, startedAt)
+    first.stop()
+    ledger.routeTrackingSince = null
+    const second = make(startedAt + 60_000)
+    await second.start()
+    assert.equal(ledger.routeTrackingSince, startedAt, 'restart keeps the original activation boundary')
+    second.stop()
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
