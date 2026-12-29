@@ -307,6 +307,7 @@ window.__ModuleLoader__.load({
       const [data, setData] = useState(null)
       const [requestError, setRequestError] = useState(null)
       const [open, setOpen] = useState(false)
+      const [view, setView] = useState('usage')
       const [position, setPosition] = useState(null)
       const triggerRef = useRef(null)
       const panelRef = useRef(null)
@@ -355,7 +356,9 @@ window.__ModuleLoader__.load({
         const update = () => {
           const rect = triggerRef.current?.getBoundingClientRect()
           if (!rect) return
-          const width = Math.min(468, Math.max(280, window.innerWidth - 24))
+          const width = view === 'api'
+            ? Math.min(900, Math.max(300, window.innerWidth - 24))
+            : Math.min(468, Math.max(280, window.innerWidth - 24))
           const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12))
           const bottom = Math.max(12, window.innerHeight - rect.top + 10)
           setPosition({ left: Math.round(left), bottom: Math.round(bottom), width: Math.round(width) })
@@ -367,7 +370,7 @@ window.__ModuleLoader__.load({
           window.removeEventListener('resize', update)
           window.removeEventListener('scroll', update, true)
         }
-      }, [open])
+      }, [open, view])
 
       useEffect(() => {
         if (!open) return undefined
@@ -562,19 +565,34 @@ window.__ModuleLoader__.load({
         h('div', {
           ref: panelRef,
           id: panelId,
-          className: 'zlm-panel',
+          className: 'zlm-panel' + (view === 'api' ? ' is-api' : ''),
           role: 'dialog',
-          'aria-label': t('details'),
+          'aria-label': view === 'api' ? asT('title') : t('details'),
           style: { left: `${position.left}px`, bottom: `${position.bottom}px`, width: `${position.width}px` },
         },
         h('div', { className: 'zlm-panel-head' },
           h('div', { className: 'zlm-panel-brand' },
-            h('span', { className: 'zlm-mark zlm-mark-lg', 'aria-hidden': true }, brandIcon(19)),
+            h('span', { className: 'zlm-mark zlm-mark-lg', 'aria-hidden': true }, view === 'api' ? h(ShareIcon, { size: 18 }) : brandIcon(19)),
             h('div', null,
-              h('div', { className: 'zlm-kicker' }, t('eyebrow')),
-              h('div', { className: 'zlm-panel-title' }, t('title')))),
-          h('span', { className: 'zlm-chip' }, t('estimateBadge'))),
-        renderDetails())) : null
+              h('div', { className: 'zlm-kicker' }, view === 'api' ? asT('kicker') : t('eyebrow')),
+              h('div', { className: 'zlm-panel-title' }, view === 'api' ? asT('title') : t('title')))),
+          view === 'usage' ? h('span', { className: 'zlm-chip' }, t('estimateBadge')) : null),
+        h('div', { className: 'zlm-panel-tabs', role: 'tablist', 'aria-label': asT('title') },
+          h('button', {
+            type: 'button', role: 'tab', 'aria-selected': view === 'usage',
+            className: 'zlm-panel-tab' + (view === 'usage' ? ' is-active' : ''),
+            onClick: () => setView('usage'),
+          }, asT('tabUsage')),
+          h('button', {
+            type: 'button', role: 'tab', 'aria-selected': view === 'api',
+            className: 'zlm-panel-tab' + (view === 'api' ? ' is-active' : ''),
+            onClick: () => setView('api'),
+          }, asT('title'))),
+        view === 'usage'
+          ? renderDetails()
+          : h('div', { className: 'zlm-api-scroll' },
+              h(ApiShareView),
+              h('div', { className: 'zlm-api-footer' }, asT('footerNote'))))) : null
 
       return h(React.Fragment, null,
         h('style', null, CSS),
@@ -603,6 +621,8 @@ window.__ModuleLoader__.load({
         openTitle: '打开 API 共享：A 机配置第三方模型并签发连接 Key，B 机粘贴连接 Key 即可接入',
         title: 'API 共享',
         subtitle: 'A 机配好，B 机填一个 Key 就连上',
+        kicker: '知澜 · A/B 机共享',
+        tabUsage: '用量估算',
         tabHost: 'A 机 · 提供 API',
         tabRemote: 'B 机 · 连接 A',
         close: '关闭',
@@ -714,6 +734,8 @@ window.__ModuleLoader__.load({
         openTitle: 'Open API Share: configure providers and issue a connection key on computer A; paste it on B to connect',
         title: 'API Share',
         subtitle: 'Set up once on A, connect on B with one key',
+        kicker: 'Zhilan · API sharing',
+        tabUsage: 'Usage estimate',
         tabHost: 'Computer A · Provide API',
         tabRemote: 'Computer B · Connect to A',
         close: 'Close',
@@ -865,7 +887,7 @@ window.__ModuleLoader__.load({
     }
 
     // ----- shared UI store (button and overlay live in different slots) -----
-    const asUi = { open: false, tab: 'host', listeners: new Set() }
+    const asUi = { tab: 'host', listeners: new Set() }
     function setAsUi(patch) {
       Object.assign(asUi, patch)
       for (const listener of [...asUi.listeners]) listener()
@@ -951,24 +973,6 @@ window.__ModuleLoader__.load({
 
     function Spinner() {
       return h('span', { className: 'dsh-apis-spinner', 'aria-hidden': 'true' })
-    }
-
-    // ----- composer button -----
-    function ApiShareButton() {
-      useLocaleTick()
-      const state = useAsUi()
-      return h('button', {
-        type: 'button',
-        className: 'dsh-apis-chip' + (state.open ? ' is-active' : ''),
-        title: asT('openTitle'),
-        'aria-label': asT('button'),
-        'aria-haspopup': 'dialog',
-        'aria-expanded': state.open,
-        onClick: () => setAsUi({ open: true }),
-      },
-        h(ShareIcon, { size: 15 }),
-        h('span', { className: 'dsh-apis-chip-label' }, asT('button')),
-      )
     }
 
     // ----- data hook -----
@@ -1533,70 +1537,38 @@ window.__ModuleLoader__.load({
       )
     }
 
-    // ----- overlay -----
-    function ApiShareOverlay() {
+    // ----- embedded API Share view (shown as a tab inside the single Zhilan panel) -----
+    function ApiShareView() {
       useLocaleTick()
       const state = useAsUi()
-      const { data, setData, loading, error, setError, refresh } = useShareData(state.open)
-
-      useEffect(() => {
-        if (!state.open) return undefined
-        const onKey = (event) => { if (event.key === 'Escape') setAsUi({ open: false }) }
-        window.addEventListener('keydown', onKey)
-        return () => window.removeEventListener('keydown', onKey)
-      }, [state.open])
-
-      if (!state.open) return null
-
+      const { data, setData, loading, error, setError, refresh } = useShareData(true)
       const tab = state.tab === 'remote' ? 'remote' : 'host'
 
-      return h('div', {
-        className: 'dsh-apis-overlay',
-        onMouseDown: (event) => { if (event.target === event.currentTarget) setAsUi({ open: false }) },
-      },
-        h('div', { className: 'dsh-apis-panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': asT('title') },
-          h('div', { className: 'dsh-apis-head' },
-            h('div', { className: 'dsh-apis-brand' },
-              h('div', { className: 'dsh-apis-brand-mark' }, h(ShareIcon, { size: 20 })),
-              h('div', { className: 'dsh-apis-brand-text' },
-                h('div', { className: 'dsh-apis-title' }, asT('title')),
-                h('div', { className: 'dsh-apis-subtitle' }, asT('subtitle')),
-              ),
-            ),
-            h('button', { type: 'button', className: 'dsh-apis-close', title: asT('close'), 'aria-label': asT('close'), onClick: () => setAsUi({ open: false }) },
-              h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
-                h('path', { d: 'M3.5 3.5l9 9m0-9-9 9', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' }),
-              ),
-            ),
-          ),
-          h('div', { className: 'dsh-apis-tabs', role: 'tablist' },
-            h('button', {
-              type: 'button', role: 'tab', 'aria-selected': tab === 'host',
-              className: 'dsh-apis-tab' + (tab === 'host' ? ' is-active' : ''),
-              onClick: () => setAsUi({ tab: 'host' }),
-            }, asT('tabHost')),
-            h('button', {
-              type: 'button', role: 'tab', 'aria-selected': tab === 'remote',
-              className: 'dsh-apis-tab' + (tab === 'remote' ? ' is-active' : ''),
-              onClick: () => setAsUi({ tab: 'remote' }),
-            }, asT('tabRemote')),
-          ),
-          h('div', { className: 'dsh-apis-body' },
-            loading && !data ? h('div', { className: 'dsh-apis-center' }, h(Spinner), h('span', { className: 'dsh-apis-hint' }, asT('loading'))) : null,
-            !data && error ? h('div', { className: 'dsh-apis-center' },
-              h(Notice, { kind: 'error' }, asT('loadFailed', { msg: error })),
-              h(Btn, { onClick: () => { setError(''); refresh() } }, asT('retry')),
-            ) : null,
-            data ? h(React.Fragment, null,
-              error ? h(Notice, { kind: 'error' }, asT('loadFailed', { msg: error })) : null,
-              ...(data.warnings && data.warnings.length ? [h('div', { key: 'warnings', className: 'dsh-apis-warn' }, data.warnings.join('；'))] : []),
-              tab === 'host'
-                ? h(HostTab, { data, setData, refresh })
-                : h(RemoteTab, { data, setData, refresh }),
-            ) : null,
-          ),
-          h('div', { className: 'dsh-apis-footer' }, asT('footerNote')),
+      return h(React.Fragment, null,
+        h('div', { className: 'dsh-apis-tabs', role: 'tablist' },
+          h('button', {
+            type: 'button', role: 'tab', 'aria-selected': tab === 'host',
+            className: 'dsh-apis-tab' + (tab === 'host' ? ' is-active' : ''),
+            onClick: () => setAsUi({ tab: 'host' }),
+          }, asT('tabHost')),
+          h('button', {
+            type: 'button', role: 'tab', 'aria-selected': tab === 'remote',
+            className: 'dsh-apis-tab' + (tab === 'remote' ? ' is-active' : ''),
+            onClick: () => setAsUi({ tab: 'remote' }),
+          }, asT('tabRemote')),
         ),
+        loading && !data ? h('div', { className: 'dsh-apis-center' }, h(Spinner), h('span', { className: 'dsh-apis-hint' }, asT('loading'))) : null,
+        !data && error ? h('div', { className: 'dsh-apis-center' },
+          h(Notice, { kind: 'error' }, asT('loadFailed', { msg: error })),
+          h(Btn, { onClick: () => { setError(''); refresh() } }, asT('retry')),
+        ) : null,
+        data ? h(React.Fragment, null,
+          error ? h(Notice, { kind: 'error' }, asT('loadFailed', { msg: error })) : null,
+          ...(data.warnings && data.warnings.length ? [h('div', { key: 'warnings', className: 'dsh-apis-warn' }, data.warnings.join('；'))] : []),
+          tab === 'host'
+            ? h(HostTab, { data, setData, refresh })
+            : h(RemoteTab, { data, setData, refresh }),
+        ) : null,
       )
     }
 
@@ -1701,6 +1673,18 @@ window.__ModuleLoader__.load({
 @keyframes dsh-apis-spin{to{transform:rotate(360deg)}}
 .dsh-apis-footer{flex:none;padding:9px 18px 10px;border-top:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:17px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent)}
 @media (prefers-reduced-motion: reduce){.dsh-apis-panel{animation:none}.dsh-apis-spinner{animation:none}}
+.zlm-panel-tabs{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.zlm-panel-tab{position:relative;padding:6px 10px 8px;border:none;border-radius:8px 8px 0 0;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:13px;line-height:19px;font-weight:550;cursor:pointer;white-space:nowrap}
+.zlm-panel-tab:hover{color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-label-primary) 6%,transparent)}
+.zlm-panel-tab.is-active{color:var(--dsw-alias-brand-primary);font-weight:650}
+.zlm-panel-tab.is-active::after{content:'';position:absolute;left:8px;right:8px;bottom:-1px;height:2px;border-radius:2px 2px 0 0;background:var(--dsw-alias-brand-primary)}
+.zlm-panel-tab:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.zlm-panel.is-api{padding:0;overflow:hidden;max-height:min(88dvh,880px);display:flex;flex-direction:column}
+.zlm-panel.is-api .zlm-panel-head{padding:16px 18px 0;margin-bottom:10px;flex:none}
+.zlm-panel.is-api .zlm-panel-tabs{margin:0 18px;flex:none}
+.zlm-api-scroll{flex:1;min-height:0;overflow-y:auto;padding:14px 18px 0;display:flex;flex-direction:column;gap:14px}
+.zlm-api-scroll .dsh-apis-tabs{padding:0;margin:0;background:transparent;flex:none}
+.zlm-api-footer{flex:none;margin:0 -18px;padding:9px 18px 10px;border-top:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:17px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent)}
 `
 
     return {
@@ -1714,7 +1698,7 @@ window.__ModuleLoader__.load({
           order: 2,
         }, props => h(Meter, { ...props, t })))
 
-        // API 共享：和用量胶囊同处 composer dock，点击后打开 A/B 双页签面板。
+        // API 共享作为同一个知澜估算面板里的第二个页签，不再单独注册 dock 按钮。
         localeApi = ctx.locale || null
         ctx.effect(() => {
           try {
@@ -1734,16 +1718,6 @@ window.__ModuleLoader__.load({
             if (style.parentNode) style.parentNode.removeChild(style)
           }
         }, 'zhilan-api-share: styles')
-        ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
-          name: 'conversation.composer.dock',
-          id: 'zhilan-api-share',
-          order: 3,
-        }, ApiShareButton))
-        ctx.slots.inject('shell.overlay', () => ctx.slots.register({
-          name: 'shell.overlay',
-          id: 'zhilan-api-share.panel',
-          order: 900,
-        }, ApiShareOverlay))
       },
     }
   },

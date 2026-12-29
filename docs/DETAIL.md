@@ -184,7 +184,7 @@ v0.7.1 适配 DSH Desktop `0.4.0-rc.1`：`engines.dsh` 提升为 `^0.4.0-rc.1`�
 
 v0.8.0 把原独立插件 API 共享（`dsh-api-share`）合并进知澜估算。Host 入口 `index.js` 仍只把 `sessionQuery` 与 `webServer` 作为必需注入；只有当 `configEditor` 与 `credentials` 同时可用时，才通过 `ctx.inject([...], child => applyApiShare(child))` 加载 `lib/api-share-host.js`。缺少这两个服务的精简组合里，用量估算照常工作。
 
-API 共享的 A/B 机配置、连接 Key、`/api-share/state` 与 `/api-share/action` 管理接口、`/health` + `/v1/models` + `/v1/chat/completions` 中转接口、本地状态文件 `$DSH_HOME/data/dsh-api-share/state.json` 以及 DSH 的 `api-share-remote` / `apishare` 路由行都与独立版一致，升级后可沿用已有配置。浏览器端把「API 共享」按钮注册在 `conversation.composer.dock`（id `zhilan-api-share`，order 3，紧跟用量胶囊），面板注册在 `shell.overlay`；点击按钮打开 A/B 双页签面板。它不改变用量估算的账本、同步协议或本地快照接口，也不会把上游 API Key 或连接 Key 写入报告。
+API 共享的 A/B 机配置、连接 Key、`/api-share/state` 与 `/api-share/action` 管理接口、`/health` + `/v1/models` + `/v1/chat/completions` 中转接口、本地状态文件 `$DSH_HOME/data/dsh-api-share/state.json` 以及 DSH 的 `api-share-remote` / `apishare` 路由行都与独立版一致，升级后可沿用已有配置。浏览器端 `conversation.composer.dock` 仍只注册一个知澜估算入口胶囊；展开后的面板顶部有「用量估算 / API 共享」页签，切到 API 共享后在同一面板内渲染 `ApiShareView`（内部再分 A 机 / B 机两个子页签），不再单独注册第二个按钮或 `shell.overlay` 面板。它不改变用量估算的账本、同步协议或本地快照接口，也不会把上游 API Key 或连接 Key 写入报告。
 
 完整用法与边界见 [API-SHARE.md](./API-SHARE.md)，实现细节见 [API-SHARE-ARCHITECTURE.md](./API-SHARE-ARCHITECTURE.md)。
 

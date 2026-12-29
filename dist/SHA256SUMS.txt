@@ -1,2 +1,2 @@
-ac07ce1486cc178071dcb0061494c796f248a4ec5ceb9341c012ec2da9fe5c63  dsh-zhilan-meter-0.8.0.zip
-7ea7fac824abe320362d545e4a1f38a9f7b074230ffafa6e7ab10823e9f3f620  dsh-zhilan-meter-0.8.0.tgz
+86ed91f2d564c3a26620a8c7882f4e2488c6512ffd09a712c72229801bd16eda  dsh-zhilan-meter-0.8.0.zip
+5a7f5569b5d1dd8885645907c64c0bba6b1a38ab33937d9f4ea25a16f70a8be8  dsh-zhilan-meter-0.8.0.tgz

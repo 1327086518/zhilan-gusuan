@@ -210,7 +210,7 @@ DSH 的 `@deepseek-ai/dsh-llm-pi-ai` 适配器用 `api: openai-completions` 时�
 浏览器端（`client.js`，与用量胶囊共用同一个 factory）：
 
 - 用 `window.__ModuleLoader__.load({ id:'dsh-zhilan-meter', factory(require){…} })` 注册；`inject: ['slots','locale']`。
-- 在 `conversation.composer.dock` 注册「API 共享」按钮（id `zhilan-api-share`，order 3，紧跟 id 为 `zhilan-meter`、order 2 的用量胶囊）；在 `shell.overlay` 注册面板（id `zhilan-api-share.panel`，order 900）。两者通过模块内共享的 `asUi` 状态打开/切换页签。
+- `conversation.composer.dock` 仍只注册一个入口：id 为 `zhilan-meter`、order 2 的知澜估算胶囊。展开后的同一个面板顶部提供「用量估算 / API 共享」两个页签；切到 API 共享时面板变宽，并在内部渲染 `ApiShareView`（其中再分 A 机 / B 机两个子页签，子页签状态保存在模块内的 `asUi.tab`）。不再单独注册 API 共享按钮，也不使用 `shell.overlay`。
 - 使用 DSH 的 `--dsw-alias-*` 主题 token；不加载 DSH 内部 UI 包；不直接操作 DOM（除注入自身 `<style>` 和复制文本的降级 textarea）。
 - 面板打开时每 3 秒 `GET /api-share/state` 刷新服务状态和列表；表单使用本地状态，不会被轮询覆盖。
 - 连接 Key 显示在只读 `code` 框中，带“复制”按钮；生成/重置/保存时显示一次性提示；关闭面板即丢失（符合“只显示一次”）。
