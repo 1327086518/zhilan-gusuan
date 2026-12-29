@@ -2,6 +2,8 @@
 
 知澜 DSH Web 插件：在聊天输入框附近常驻显示 **今日花费** 和 **本月花费**。这里“花费”按用户选定的总消耗口径，等于未扣任何优惠的**目录原价**：它既是全部抵扣来源的总和，也是实际用量按目录单价折算的金额。
 
+从 **v0.8.0** 起，知澜估算合并了 **API 共享**：同一份插件既显示用量估算，也能让 A 机集中配置第三方 OpenAI 兼容模型、生成连接 Key，B 机只粘贴这一个 Key 就自动接入全部模型。详见下方「API 共享」一节与 [docs/API-SHARE.md](./docs/API-SHARE.md)。
+
 GitHub 仓库：[1327086518/zhilan-gusuan](https://github.com/1327086518/zhilan-gusuan)，中文名「知澜估算」。GitHub 的仓库地址只支持 ASCII 字母、数字和 `-_.`，所以仓库 slug 使用拼音 `zhilan-gusuan`。
 
 ![知澜用量估算图标](./icon.svg)
@@ -42,6 +44,17 @@ sync:
 
 没有同步配置时仍没有外部请求。启用后唯一的额外出站请求是向指定的同步地址提交上述聚合数据。
 
+## API 共享（v0.8.0 合并）
+
+原独立插件 **API 共享（dsh-api-share）** 已合并进知澜估算：A、B 两台电脑只需安装这一份知澜估算，不必再单独安装 `dsh-api-share`。输入框下方的「知澜估算」用量胶囊旁会多出 **「API 共享」** 按钮（同在 composer dock），点击后打开 A/B 双页签面板：
+
+- **A 机 · 提供 API**：添加第三方 OpenAI 兼容供应商（Base URL、只保存在 A 机的上游 API Key、模型 ID；可一键从上游拉取模型），启动中转服务（默认端口 `43820`），为每台 B 机生成连接 Key（`dsapi1_…`，只显示一次，可重置/吊销）。
+- **B 机 · 连接 A**：只需要粘贴 A 机生成的连接 Key 并点「连接」。插件自动识别 A 机地址、拉取模型，并往 DSH 写入 `api-share-remote` 行（路由名 `apishare`）；随后可在列表里刷新模型、设为默认或断开。
+
+合并后沿用原 API 共享的数据目录 `$DSH_HOME/data/dsh-api-share/state.json` 与 `api-share-remote` 路由行，单独版里已经配置好的供应商、访问 Key 和已连接状态会直接沿用。请停用/移除旧的独立版 `dsh-api-share`，避免两份插件同时注册相同路由和端口。
+
+限制不变：仅支持 OpenAI 兼容接口（`/v1/models` + `/v1/chat/completions`）；A 机需保持 DSH 打开；跨公网请走 HTTPS 反向代理或 Tailscale；单台 B 机本版只对应一个 A 机；图片输入/思考强度为供应商级开关。完整说明见 [docs/API-SHARE.md](./docs/API-SHARE.md)。
+
 ## 为什么官网和知澜的数字不同
 
 官网把一次用量拆成多个阶段显示：原始用量按目录价折算后，先减去新人免费额度得到「目录用量总价」，再减活动优惠和学生券；券足额覆盖时最后「应付金额」就是 ¥0.00。知澜主数字按“总花费”口径，显示扣任何优惠之前的目录原价，所以当学生券覆盖全部费用时，知澜约为 ¥20 多，而官网应付为 ¥0.00；这不是重复收费，也不是官网应付应等于知澜主数字。
@@ -52,11 +65,11 @@ sync:
 
 安装包位于 [`dist`](./dist) 目录：
 
-- [dsh-zhilan-meter-0.7.1.zip](./dist/dsh-zhilan-meter-0.7.1.zip)：Windows 推荐。解压后得到 `dsh-zhilan-meter` 文件夹，在 DSH 的「插件」中选择添加本地插件并选中该文件夹。
-- [dsh-zhilan-meter-0.7.1.tgz](./dist/dsh-zhilan-meter-0.7.1.tgz)：npm 风格压缩包。解压后选中包含 `package.json` 的目录进行安装。
+- [dsh-zhilan-meter-0.8.0.zip](./dist/dsh-zhilan-meter-0.8.0.zip)：Windows 推荐。解压后得到 `dsh-zhilan-meter` 文件夹，在 DSH 的「插件」中选择添加本地插件并选中该文件夹。
+- [dsh-zhilan-meter-0.8.0.tgz](./dist/dsh-zhilan-meter-0.8.0.tgz)：npm 风格压缩包。解压后选中包含 `package.json` 的目录进行安装。
 - [SHA256SUMS.txt](./dist/SHA256SUMS.txt)：两个安装包的 SHA-256 校验值。
 
-两个压缩包都是运行时产物（package name：`dsh-zhilan-meter`，version：`0.7.1`）；完整源码与测试保留在仓库根目录。其他电脑要作为客户端使用，需要安装这个带原始计量上报能力的版本。v0.6.1 增加上海分钟桶，让同一台电脑中途换 API Key 时中央能按时间分段归账；v0.7.0 进一步支持在分钟桶上附带 DSH 的 provider 路由 ID（只上报路由名，不上报 API Key 或凭据），配合账钥的 `bind-provider` 区分同时使用的多把 Key。v0.7.1 适配 DSH Desktop `0.4.0-rc.1`（`engines.dsh: ^0.4.0-rc.1`），继续使用 `sessionQuery`、`webServer`、`session/event`、`llm.listProviders()`、`slots` 与 `locale`，计量口径、面板与同步协议不变。旧 v0.6.x 客户端仍兼容，但只能按历史时段／模型规则归属。
+两个压缩包都是运行时产物（package name：`dsh-zhilan-meter`，version：`0.8.0`）；完整源码与测试保留在仓库根目录。其他电脑要作为客户端使用，需要安装这个带原始计量上报能力的版本。v0.6.1 增加上海分钟桶，让同一台电脑中途换 API Key 时中央能按时间分段归账；v0.7.0 进一步支持在分钟桶上附带 DSH 的 provider 路由 ID（只上报路由名，不上报 API Key 或凭据），配合账钥的 `bind-provider` 区分同时使用的多把 Key。v0.7.1 适配 DSH Desktop `0.4.0-rc.1`（`engines.dsh: ^0.4.0-rc.1`）。**v0.8.0** 在同一份插件内加入 API 共享（A/B 机中转与连接 Key），用量估算、面板与同步协议保持兼容；要求 DSH `^0.4.0-rc.1`。
 
 ## 校验与测试
 

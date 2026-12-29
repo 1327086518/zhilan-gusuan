@@ -9,6 +9,7 @@
 import { UsageLedger } from './lib/ledger.js'
 import { resolveConfiguredModelName } from './lib/provider-name.js'
 import { EstimateSyncAgent, syncOptions } from './lib/sync-agent.js'
+import { applyApiShare } from './lib/api-share-host.js'
 
 export const name = 'dsh-zhilan-meter'
 export const inject = ['sessionQuery', 'webServer']
@@ -146,4 +147,14 @@ export function apply(ctx, config = {}) {
       }
     },
   }))
+
+  // API 共享是知澜估算的可选子系统：只有 configEditor 与 credentials 同时
+  // 可用时才启用；缺少这些服务的精简组合里，用量估算照常工作。
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['configEditor', 'credentials'], (child) => {
+      void applyApiShare(child).catch(error => {
+        console.warn(`[dsh-zhilan-meter] API 共享未启用：${error?.message ?? error}`)
+      })
+    })
+  }
 }
