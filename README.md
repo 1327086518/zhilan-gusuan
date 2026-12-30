@@ -62,11 +62,11 @@ sync:
 
 安装包位于 [`dist`](./dist) 目录：
 
-- [dsh-zhilan-meter-0.9.0.zip](./dist/dsh-zhilan-meter-0.9.0.zip)：Windows 推荐。解压后得到 `dsh-zhilan-meter` 文件夹，在 DSH 的「插件」中选择添加本地插件并选中该文件夹。
-- [dsh-zhilan-meter-0.9.0.tgz](./dist/dsh-zhilan-meter-0.9.0.tgz)：npm 风格压缩包。解压后选中包含 `package.json` 的目录进行安装。
+- [dsh-zhilan-meter-0.9.1.zip](./dist/dsh-zhilan-meter-0.9.1.zip)：Windows 推荐。解压后得到 `dsh-zhilan-meter` 文件夹，在 DSH 的「插件」中选择添加本地插件并选中该文件夹。
+- [dsh-zhilan-meter-0.9.1.tgz](./dist/dsh-zhilan-meter-0.9.1.tgz)：npm 风格压缩包。解压后选中包含 `package.json` 的目录进行安装。
 - [SHA256SUMS.txt](./dist/SHA256SUMS.txt)：两个安装包的 SHA-256 校验值。
 
-两个压缩包都是运行时产物（package name：`dsh-zhilan-meter`，version：`0.9.0`）；完整源码与测试保留在仓库根目录。其他电脑要作为客户端使用，需要安装这个带原始计量上报能力的版本。v0.6.1 增加上海分钟桶，让同一台电脑中途换 API Key 时中央能按时间分段归账；v0.7.0 进一步支持在分钟桶上附带 DSH 的 provider 路由 ID（只上报路由名，不上报 API Key 或凭据），配合账钥的 `bind-provider` 区分同时使用的多把 Key。v0.7.1 适配 DSH Desktop `0.4.0-rc.1`（`engines.dsh: ^0.4.0-rc.1`）。**v0.8.0** 在同一份插件内加入 API 共享（A/B 机中转与连接 Key），用量估算、面板与同步协议保持兼容。**v0.9.0** 增加上游自动切换：同一个上游模型 ID 配置多个供应商时，额度用尽/限流/鉴权失败/连接失败会自动尝试下一个供应商；要求 DSH `^0.4.0-rc.1`。
+两个压缩包都是运行时产物（package name：`dsh-zhilan-meter`，version：`0.9.1`）；完整源码与测试保留在仓库根目录。其他电脑要作为客户端使用，需要安装这个带原始计量上报能力的版本。v0.6.1 增加上海分钟桶，让同一台电脑中途换 API Key 时中央能按时间分段归账；v0.7.0 进一步支持在分钟桶上附带 DSH 的 provider 路由 ID（只上报路由名，不上报 API Key 或凭据），配合账钥的 `bind-provider` 区分同时使用的多把 Key。v0.7.1 适配 DSH Desktop `0.4.0-rc.1`（`engines.dsh: ^0.4.0-rc.1`）。**v0.8.0** 在同一份插件内加入 API 共享（A/B 机中转与连接 Key），用量估算、面板与同步协议保持兼容。**v0.9.0** 增加上游自动切换：同一个上游模型 ID 配置多个供应商时，额度用尽/限流/鉴权失败/连接失败会自动尝试下一个供应商；要求 DSH `^0.4.0-rc.1`。**v0.9.1** 修复 B 机连接 A 机后 `apishare` 路由用量被账本过滤、客户端今日/本月花费恒为零的问题：账本现在始终把 `apishare` 纳入本地估算，并把 A 机目录的“供应商/上游模型”ID（如 `ce1/deepseek-v4.1-flash-1214`）归一化为价目表中的裸模型 ID；历史会话回放与后续实时调用都会正常累计。
 
 ## 校验与测试
 

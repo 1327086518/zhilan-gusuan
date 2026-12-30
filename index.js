@@ -10,10 +10,30 @@ import { UsageLedger } from './lib/ledger.js'
 import { resolveConfiguredModelName } from './lib/provider-name.js'
 import { EstimateSyncAgent, syncOptions } from './lib/sync-agent.js'
 import { applyRemoteShare } from './lib/api-share-client.js'
+import { REMOTE_ROUTE } from './lib/remote.js'
 
 export const name = 'dsh-zhilan-meter'
 export const inject = ['sessionQuery', 'webServer']
 export const SNAPSHOT_PATH = '/api/zhilan-meter/snapshot'
+
+/**
+ * Providers whose assistant messages belong in the local estimate.
+ *
+ * Besides the configured direct routes, always include the route written by
+ * the B-side "connect A machine" flow. Remote usage is still persisted in this
+ * machine's DSH sessions under `apishare`; without it a connected client would
+ * ignore every proxied call and keep showing zero.
+ */
+export function meteredProviders(config = {}) {
+  const providers = []
+  if (Array.isArray(config?.providers)) {
+    for (const provider of config.providers) {
+      if (typeof provider === 'string' && provider.trim()) providers.push(provider.trim())
+    }
+  }
+  providers.push(REMOTE_ROUTE)
+  return providers
+}
 
 /**
  * Read the label the current DSH user gave to the metered provider route.
@@ -44,7 +64,8 @@ function json(resource, status, body) {
 export function apply(ctx, config = {}) {
   const ledger = new UsageLedger({
     provider: config?.provider,
-    providers: config?.providers,
+    providers: meteredProviders(config),
+    remoteProviders: [REMOTE_ROUTE],
     tariffs: config?.tariffs,
     coupon: config?.coupon,
   })
