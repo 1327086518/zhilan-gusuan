@@ -38,7 +38,7 @@
 
 - 插件包名 `dsh-zhilan-meter`（显示名「知澜估算」），Host 半为 `index.js` + `lib/api-share-host.js`，浏览器半为 `client.js`；A、B 两台装同一份知澜估算。
 - 一个面板两个页签：A 页（提供 API）和 B 页（连接 A）。同一台电脑也可以同时作为 A 和 B（用于本机验证）。
-- 合并版本知澜估算 0.8.0；原 API 共享 1.0.0 已在 DSH 0.4.0-rc.1 上完成界面联调，合并后沿用同一实现。
+- 合并版本知澜估算 0.9.0（API 共享中转模块版本 1.1.0）；原 API 共享 1.0.0 已在 DSH 0.4.0-rc.1 上完成界面联调，合并后沿用同一实现并增加上游自动切换。
 
 ## 2. 密钥与连接 Key
 
@@ -135,10 +135,22 @@
   3. 找不到或裸 ID 有歧义 → 404 `model_not_found`。
 - 上游 URL：`normalizeApiBase(provider.baseURL) + "/chat/completions"`。
 - 请求体：复制原 JSON，仅把 `model` 改成上游模型 ID；`messages`、`tools`、`stream`、`stream_options`、`temperature` 等全部原样透传，不做协议转换。
-- 上游请求头：`content-type: application/json`、传入的 `accept`、`authorization: Bearer <provider.apiKey>`、`user-agent: dsh-api-share/1.0.0`。
+- 上游请求头：`content-type: application/json`、传入的 `accept`、`authorization: Bearer <candidate.apiKey>`、`user-agent: dsh-api-share/1.1.0`。
 - 上游响应：原样返回状态码、`content-type`、`cache-control`、`retry-after`、`x-request-id`；SSE 响应额外设置 `x-accel-buffering: no` 并立即刷新响应头。响应体用 `ReadableStream` reader 逐块写出并处理背压；不缓存整段流。
 - 客户端断开（`res` 在完成前 close）会 abort 上游 fetch；上游连接失败/网络错误 → 502 OpenAI 风格 `error.type:"upstream_error"`，错误文本只含供应商显示名与网络错误摘要，不含上游 Key。
-- 未配置上游 Key 的供应商（例如数据修复导致）→ 502 `provider_without_key`。
+- 未配置上游 Key 的供应商（例如数据修复导致）→ 502 `provider_without_key`；若另有配置了同一上游模型 ID 且有 Key 的供应商，会直接跳过无 Key 的首选项使用它。
+
+#### 上游自动切换（v0.9.0）
+
+- `buildFailoverCandidates(state, primary, modelId)`：候选顺序是请求前缀对应的**首选供应商**（若它有 API Key），然后是配置顺序中其他所有 `models` 列表包含**同一上游模型 ID** 且有 API Key 的供应商；按 provider id 去重。
+- 每个候选按顺序向 `${normalizeApiBase(candidate.baseURL)}/chat/completions` 发起同样的请求体（`model` 为上游模型 ID）。在首个成功响应或最终错误发出之前，不向客户端写任何字节。
+- 网络异常（fetch 抛错/超时）直接尝试下一个候选；非 2xx 响应会读取错误体（用于判断），当 `isFailoverResponse(status, bodyText)` 为真且还有候选时继续：
+  - 状态码 401/402/403/404/408/409/425/429 或 ≥500；
+  - 或 4xx 响应体匹配 `insufficient_quota|quota|rate[_ -]?limit|throttl|too many requests|access[_ -]?denied|arrearage|overdue|balance|billing|欠费|余额|额度|配额|限流|未开通|未授权`。
+- 普通 400 参数/请求错误（不在上述分类内）不切换，直接原样返回；一旦成功响应开始向客户端写出（特别是 SSE），不再中途重试，避免把半段回答拼接或重复扣费。
+- 全部候选失败时：网络失败返回 502 `upstream_unreachable`；否则原样返回最后一个上游的 HTTP 状态码、错误体和相关头（含 `retry-after`）。
+- 响应头 `x-api-share-provider` 标明实际提供服务的供应商 id，`x-api-share-attempts` 为尝试次数，发生切换时 `x-api-share-failover: 1`；B 机的连接 Key、模型名和 DSH 配置无需改变。
+- 当前只在同一上游模型 ID 上匹配，不支持把不同模型名归为同一模型的别名表，也没有跨请求熔断/冷却；候选列表来自每次请求时的当前状态（供应商增删即时生效）。
 
 ### 4.4 为什么是 OpenAI Chat Completions
 
@@ -227,12 +239,13 @@ DSH 的 `@deepseek-ai/dsh-llm-pi-ai` 适配器用 `api: openai-completions` 时�
 
 ## 8. 自动化测试覆盖
 
-`npm test` 使用 Node 内置测试运行器（无第三方依赖），合并后共 51 项（知澜原有 37 项 + API 共享 14 项）。API 共享测试文件：
+`npm test` 使用 Node 内置测试运行器（无第三方依赖），合并后共 57 项（知澜原有 37 项 + API 共享 20 项）。API 共享测试文件：
 
 - `test/apishare-keys.test.mjs`：访问 Key 生成/哈希/比较、URL 归一化、连接 Key 往返/错误输入/篡改后访问 Key 不同。
 - `test/apishare-hub.test.mjs`：鉴权失败、模型目录与能力提示、普通与 SSE 对话转发（模型重写、上游 Key 注入、流顺序）、未知模型/非法 JSON/错方法/上游故障 502、吊销立即生效、裸模型 ID 唯一解析、HubRuntime 启停、端口占用（含 0.0.0.0 与回环占用）。
 - `test/apishare-remote.test.mjs`：模型列表归一化、provider 行配置映射、`applyRemote` 插入/更新与凭据不落入 YAML、凭据写入失败不插入、`fetchModelsFromEndpoint` 成功/401/不可达、上游模型拉取与超时。
 - `test/apishare-host.test.mjs`：完整 Host 流程（保存供应商 → 拉取模型 → 启用服务 → 生成连接 Key → 中转调用 → `connectRemote` 插入行 → 设默认 → 刷新行 → 吊销/恢复/重置/删除 → 断开移除行与凭据 → 错误动作/非法 Key 返回 400 → 状态文件保存）。
+- `test/apishare-failover.test.mjs`：候选顺序与错误分类、429 额度耗尽切换、SSE 切换、403 拒访/欠费类 400/网络失败切换、普通 400 不重试、全部失败返回最后上游错误、首选无 Key 时跳过并用有 Key 的备用供应商。
 
 ## 9. 设计取舍与未覆盖部分
 
@@ -240,5 +253,6 @@ DSH 的 `@deepseek-ai/dsh-llm-pi-ai` 适配器用 `api: openai-completions` 时�
 - **仅 Chat Completions**：不解析/转换 Responses、Anthropic Messages；上游 `/models` 不开放时需手动填模型。
 - **能力开关为供应商级**：同一供应商所有模型共享 vision/reasoning 标志；不支持逐模型配置（可拆多个供应商条目绕过）。
 - **无计费/配额/请求日志**：中转只做鉴权与透传；请求量统计未持久化。
+- **自动切换的边界**：只按相同上游模型 ID 归组，不做跨供应商模型别名/能力映射；只在响应开始发送前切换，流式已开始后断线不重试；没有跨请求熔断或配额探测，额度耗尽的供应商每次请求仍会先被试一次再切换。
 - **本地状态明文上游 Key**：`state.json` 包含上游 API Key；依赖用户目录与文件权限隔离。若需系统凭据库存储，可后续把 `providers[].apiKey` 改为 DSH `credentials` 记录引用。
 - **依赖 DSH 0.4.0-rc.1 的稳定接口**：`webServer.register`、`configEditor.entries/insert/editRow/remove`、`credentials.set/resolve/unset`、`agentDefaultModel.saveSelection`、`llm-pi-ai/provider` 扩展行、客户端 `slots`/`locale`。升级 DSH 后先运行 `npm test` 与一次界面连接验证。

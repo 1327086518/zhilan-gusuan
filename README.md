@@ -2,7 +2,7 @@
 
 知澜 DSH Web 插件：在聊天输入框附近常驻显示 **今日花费** 和 **本月花费**。这里“花费”按用户选定的总消耗口径，等于未扣任何优惠的**目录原价**：它既是全部抵扣来源的总和，也是实际用量按目录单价折算的金额。
 
-从 **v0.8.0** 起，知澜估算合并了 **API 共享**：同一份插件既显示用量估算，也能让 A 机集中配置第三方 OpenAI 兼容模型、生成连接 Key，B 机只粘贴这一个 Key 就自动接入全部模型。详见下方「API 共享」一节与 [docs/API-SHARE.md](./docs/API-SHARE.md)。
+从 **v0.8.0** 起，知澜估算合并了 **API 共享**：同一份插件既显示用量估算，也能让 A 机集中配置第三方 OpenAI 兼容模型、生成连接 Key，B 机只粘贴这一个 Key 就自动接入全部模型。**v0.9.0** 起，同一上游模型 ID 配置了多个供应商时，某个供应商额度耗尽或不可用会自动切换到下一个，B/C/D 的连接和所选模型名不变。详见下方「API 共享」一节与 [docs/API-SHARE.md](./docs/API-SHARE.md)。
 
 GitHub 仓库：[1327086518/zhilan-gusuan](https://github.com/1327086518/zhilan-gusuan)，中文名「知澜估算」。GitHub 的仓库地址只支持 ASCII 字母、数字和 `-_.`，所以仓库 slug 使用拼音 `zhilan-gusuan`。
 
@@ -50,6 +50,7 @@ sync:
 
 - **A 机 · 提供 API**：添加第三方 OpenAI 兼容供应商（Base URL、只保存在 A 机的上游 API Key、模型 ID；可一键从上游拉取模型），启动中转服务（默认端口 `43820`），为每台 B 机生成连接 Key（`dsapi1_…`，只显示一次，可重置/吊销）。
 - **B 机 · 连接 A**：只需要粘贴 A 机生成的连接 Key 并点「连接」。插件自动识别 A 机地址、拉取模型，并往 DSH 写入 `api-share-remote` 行（路由名 `apishare`）；随后可在列表里刷新模型、设为默认或断开。
+- **多个供应商自动切换（v0.9.0）**：把同一个上游模型 ID 配到多个供应商条目（例如 `ce1`、`ce2` 都包含 `deepseek-v4.1-flash-1214`）。当首选供应商返回额度耗尽/限流（429）、鉴权或模型无权限（401/402/403/404）、服务端错误（5xx），或上游根本连不上时，A 机会在向 B 发送任何内容之前自动改试下一个配置了同一模型 ID 的供应商；B/C/D 不需要换 Key 或换模型名。若所有候选都失败，返回最后一次上游错误。普通请求错误（400 等）不会重试；流式响应一旦开始向 B 发送，就不再中途切换。
 
 合并后沿用原 API 共享的数据目录 `$DSH_HOME/data/dsh-api-share/state.json` 与 `api-share-remote` 路由行，单独版里已经配置好的供应商、访问 Key 和已连接状态会直接沿用。请停用/移除旧的独立版 `dsh-api-share`，避免两份插件同时注册相同路由和端口。
 
@@ -65,11 +66,11 @@ sync:
 
 安装包位于 [`dist`](./dist) 目录：
 
-- [dsh-zhilan-meter-0.8.0.zip](./dist/dsh-zhilan-meter-0.8.0.zip)：Windows 推荐。解压后得到 `dsh-zhilan-meter` 文件夹，在 DSH 的「插件」中选择添加本地插件并选中该文件夹。
-- [dsh-zhilan-meter-0.8.0.tgz](./dist/dsh-zhilan-meter-0.8.0.tgz)：npm 风格压缩包。解压后选中包含 `package.json` 的目录进行安装。
+- [dsh-zhilan-meter-0.9.0.zip](./dist/dsh-zhilan-meter-0.9.0.zip)：Windows 推荐。解压后得到 `dsh-zhilan-meter` 文件夹，在 DSH 的「插件」中选择添加本地插件并选中该文件夹。
+- [dsh-zhilan-meter-0.9.0.tgz](./dist/dsh-zhilan-meter-0.9.0.tgz)：npm 风格压缩包。解压后选中包含 `package.json` 的目录进行安装。
 - [SHA256SUMS.txt](./dist/SHA256SUMS.txt)：两个安装包的 SHA-256 校验值。
 
-两个压缩包都是运行时产物（package name：`dsh-zhilan-meter`，version：`0.8.0`）；完整源码与测试保留在仓库根目录。其他电脑要作为客户端使用，需要安装这个带原始计量上报能力的版本。v0.6.1 增加上海分钟桶，让同一台电脑中途换 API Key 时中央能按时间分段归账；v0.7.0 进一步支持在分钟桶上附带 DSH 的 provider 路由 ID（只上报路由名，不上报 API Key 或凭据），配合账钥的 `bind-provider` 区分同时使用的多把 Key。v0.7.1 适配 DSH Desktop `0.4.0-rc.1`（`engines.dsh: ^0.4.0-rc.1`）。**v0.8.0** 在同一份插件内加入 API 共享（A/B 机中转与连接 Key），用量估算、面板与同步协议保持兼容；要求 DSH `^0.4.0-rc.1`。
+两个压缩包都是运行时产物（package name：`dsh-zhilan-meter`，version：`0.9.0`）；完整源码与测试保留在仓库根目录。其他电脑要作为客户端使用，需要安装这个带原始计量上报能力的版本。v0.6.1 增加上海分钟桶，让同一台电脑中途换 API Key 时中央能按时间分段归账；v0.7.0 进一步支持在分钟桶上附带 DSH 的 provider 路由 ID（只上报路由名，不上报 API Key 或凭据），配合账钥的 `bind-provider` 区分同时使用的多把 Key。v0.7.1 适配 DSH Desktop `0.4.0-rc.1`（`engines.dsh: ^0.4.0-rc.1`）。**v0.8.0** 在同一份插件内加入 API 共享（A/B 机中转与连接 Key），用量估算、面板与同步协议保持兼容。**v0.9.0** 增加上游自动切换：同一个上游模型 ID 配置多个供应商时，额度用尽/限流/鉴权失败/连接失败会自动尝试下一个供应商；要求 DSH `^0.4.0-rc.1`。
 
 ## 校验与测试
 

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Zhilan estimate (with API Share)",
-    "description": "Zhilan estimate: shows estimated model spending for today and this month beside the composer, with per-model totals and student credit tracking. Since v0.8.0 it also bundles API Share: configure third-party OpenAI-compatible models on computer A, start a relay and issue a connection key; paste that single key on computer B to add all models automatically.",
+    "description": "Zhilan estimate: shows estimated model spending for today and this month beside the composer, with per-model totals and student credit tracking. Since v0.8.0 it also bundles API Share: configure third-party OpenAI-compatible models on computer A, start a relay and issue a connection key; paste that single key on computer B to add all models automatically. Since v0.9.0, when the same upstream model is configured under several providers, an exhausted or unavailable provider fails over to the next one automatically.",
     "detail": "docs/DETAIL.md"
   }
 }
