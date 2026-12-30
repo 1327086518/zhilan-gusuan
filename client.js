@@ -617,11 +617,11 @@ window.__ModuleLoader__.load({
 
     const AS_DICT = {
       zh: {
-        button: 'API 共享',
-        openTitle: '打开 API 共享：A 机配置第三方模型并签发连接 Key，B 机粘贴连接 Key 即可接入',
-        title: 'API 共享',
-        subtitle: 'A 机配好，B 机填一个 Key 就连上',
-        kicker: '知澜 · A/B 机共享',
+        button: '连接 A 机',
+        openTitle: '打开 B 机连接：粘贴 A 机独立软件「知澜 API 共享」签发的连接 Key 即可接入',
+        title: '连接 A 机',
+        subtitle: '粘贴 A 机软件里生成的连接 Key 即可接入',
+        kicker: '知澜 · B 机连接',
         tabUsage: '用量估算',
         tabHost: 'A 机 · 提供 API',
         tabRemote: 'B 机 · 连接 A',
@@ -648,12 +648,119 @@ window.__ModuleLoader__.load({
         serverStarting: '启动中…',
         keyOriginNote: '连接 Key 内写入的 A 机地址：{url}',
         loopbackWarn: '当前对外地址是回环地址，B 机无法访问；请填写 A 机的局域网或 Tailscale 地址。',
+        opsSection: '共享服务 · Tailscale Funnel',
+        opsDesc: '对外由 Tailscale Funnel 提供固定 HTTPS 入口；限流网关和常驻中转由 api-share-ops 托管，关闭 DSH 也能继续服务。下面的 Key 和供应商修改会自动热加载到常驻中转。',
+        opsOrigin: '公网入口',
+        opsChain: '内部链路',
+        opsHealth: '组件状态',
+        opsFunnelOk: 'Funnel 正常',
+        opsFunnelDown: 'Funnel 不可达',
+        opsGatewayOk: '限流网关正常',
+        opsGatewayDown: '限流网关异常',
+        opsHubOk: '常驻中转正常',
+        opsHubDown: '常驻中转异常',
+        opsModels: '{models} 个模型 · {providers} 个供应商',
+        opsLimits: '限流规则',
+        opsLimitsValue: '每 Key {rpm} 次/分钟 · 同时对话 {concurrency} 条 · 全站并发 {global} 条',
+        opsHint: '限流配置在 api-share-ops/gateway.json（修改后重启网关生效）。新增或重置的 Key 只显示一次，请立即复制。',
+        opsClientsHint: '常驻模式：生成、重置、禁用、恢复使用、永久删除 Key 都会先验证管理员密码，成功后会立即热加载到常驻中转。列表只显示 Key 尾号；查看明文请点右上角「查看子 Key」，修改密码须先验证旧密码。',
+        usageTitle: '子 Key 用量（累计）',
+        usageSummary: '合计：{requests} 次对话 · 输入 {prompt} · 输出 {completion} tokens · 估算花费 {cost}',
+        usageRequests: '{requests} 次对话',
+        usageTokens: '输入 {prompt} · 输出 {completion} · 合计 {total} tokens',
+        usageCached: '缓存命中 {cached}',
+        usageCost: '估算 {cost}',
+        usageUnpriced: '{count} 次未定价（只计 token）',
+        usageNoUsage: '{count} 次上游未返回 usage',
+        usageNote: '数据来自上游每次回复返回的 usage，由常驻中转写回 state.json，面板每 3 秒刷新。估算花费按知澜内置目录价计算，不含免费额度/活动/学生券，仅供参考。',
+        batchPrefix: '名称前缀（批量）',
+        batchCount: '数量',
+        batchCreate: '批量生成 Key',
+        batchCreating: '批量生成中…',
+        batchCreateDone: '已生成 {count} 把连接 Key，明文只显示这一次，请立即复制。',
+        batchFormHint: '批量生成命名：前缀-01、前缀-02…（最多 100 把）；连接 Key 只在生成时显示一次。',
+        batchCountInvalid: '批量生成数量必须是 1–100 的整数',
+        batchSelectAll: '全选',
+        batchClear: '取消全选',
+        batchSelected: '已选 {count} 把',
+        batchRevoke: '批量禁用',
+        batchRestore: '批量恢复使用',
+        batchRotate: '批量重置',
+        batchDelete: '批量永久删除',
+        batchRevokeDone: '已禁用 {count} 把 Key（可恢复使用）',
+        batchRestoreDone: '已恢复使用 {count} 把 Key',
+        batchRotateDone: '已重置 {count} 把 Key，新连接 Key 见上方',
+        batchDeleteDone: '已永久删除 {count} 把 Key（不可恢复）',
+        singleRevokeDone: '已禁用“{name}”的访问 Key，可随时恢复使用',
+        singleRestoreDone: '已恢复使用“{name}”的访问 Key',
+        confirmBatchRevoke: '禁用选中的 {count} 把 Key？对应成员会立即被拒绝访问，之后可随时“恢复使用”。',
+        confirmBatchRotate: '重置选中的 {count} 把 Key？旧 Key 会立刻失效，需要把新 Key 重新发给对应成员。',
+        confirmBatchDelete: '永久删除选中的 {count} 把 Key？此操作不可恢复：成员记录、用量统计和可查看的 Key 副本会一并清除。',
+        issuedBatch: '已生成 {count} 把连接 Key',
+        copyAll: '复制全部',
+        selectKey: '选择 {name}',
+        viewSubkeys: '查看子 Key',
+        hideSubkeys: '隐藏子 Key',
+        adminSetPassword: '设置管理员密码',
+        adminChangePassword: '修改管理员密码',
+        adminChangeTitle: '修改管理员密码',
+        adminChangeDesc: '修改前必须先输入当前（旧）密码，验证通过后才会保存新密码；修改成功后旧密码立即失效，再次查看子 Key 需使用新密码。',
+        adminOldPassword: '旧密码',
+        adminOldPasswordRequired: '请输入旧密码',
+        adminNewPassword: '新密码',
+        adminNewPasswordSame: '新密码不能与旧密码相同',
+        adminChange: '确认修改',
+        adminChangeBusy: '修改中…',
+        adminChangeDone: '管理员密码已修改，旧密码已失效；下次查看子 Key 请使用新密码',
+        adminGateTitleCreate: '管理员密码 · 生成连接 Key',
+        adminGateTitleBatchCreate: '管理员密码 · 批量生成连接 Key',
+        confirmCreateClient: '生成“{name}”的连接 Key？验证通过后会生成新 Key，明文只显示一次。',
+        confirmBatchCreate: '批量生成 {count} 把连接 Key？验证通过后会生成新 Key，明文只显示一次。',
+        adminGateTitleRotate: '管理员密码 · 重置访问 Key',
+        adminGateTitleRevoke: '管理员密码 · 禁用访问 Key',
+        adminGateTitleRestore: '管理员密码 · 恢复使用访问 Key',
+        adminGateTitleDelete: '管理员密码 · 永久删除访问 Key',
+        adminGateTitleBatchRevoke: '管理员密码 · 批量禁用访问 Key',
+        adminGateTitleBatchRestore: '管理员密码 · 批量恢复使用访问 Key',
+        adminGateTitleBatchRotate: '管理员密码 · 批量重置访问 Key',
+        adminGateTitleBatchDelete: '管理员密码 · 批量永久删除访问 Key',
+        adminGateDesc: '生成、删除、禁用、恢复使用和重置 Key 都必须先验证管理员密码，验证通过后才会执行。密码连续错误 5 次将锁定 30 秒。',
+        adminGatePassword: '管理员密码',
+        adminGatePasswordRequired: '请输入管理员密码',
+        adminGateConfirm: '验证并执行',
+        adminGateBusy: '验证中…',
+        confirmRevokeClient: '禁用“{name}”的访问 Key？对应成员会立即被拒绝访问，之后可随时恢复使用。',
+        confirmRestoreClient: '恢复使用“{name}”的访问 Key？该 Key 会立即重新生效。',
+        confirmBatchRestore: '恢复使用选中的 {count} 把 Key？它们会立即重新生效。',
+        adminSetupTitle: '设置管理员密码',
+        adminSetupDesc: '进入管理员模式前请先设置一个密码：设置后可在面板中查看并复制每位成员的连接 Key / 访问 Key。密码至少 8 位，仅保存加盐哈希；之后修改密码必须验证旧密码。',
+        adminPassword: '管理员密码',
+        adminConfirm: '确认管理员密码',
+        adminPasswordTooShort: '管理员密码至少需要 8 位',
+        adminPasswordMismatch: '两次输入的管理员密码不一致',
+        adminPasswordRequired: '请输入管理员密码',
+        adminSetup: '设置并查看',
+        adminSetupBusy: '设置中…',
+        adminSetupDone: '管理员密码已设置，已解锁 {count} 把可查看的子 Key',
+        adminUnlockTitle: '输入管理员密码查看子 Key',
+        adminUnlockDesc: '查看明文子 Key 需要管理员密码。密码错误会被拒绝，连续错误 5 次会锁定 30 秒。',
+        adminUnlock: '验证并查看',
+        adminUnlockBusy: '验证中…',
+        adminRevealedTitle: '已解锁 {count} 把子 Key',
+        adminRevealHint: '仅管理员可见。关闭面板、刷新页面或点「隐藏子 Key」后需重新输入密码；请勿截图或转发。',
+        adminUnavailable: '{count} 把 Key 没有可查看的明文副本：{names}',
+        adminConnectionKey: '连接 Key（DSH 成员粘贴这串）',
+        adminAccessKey: '访问 Key（其他客户端填这串）',
+        copyConnectionKey: '复制连接 Key',
+        copyAccessKey: '复制访问 Key',
+        opsDegraded: '部分异常',
+        opsDownWarn: '常驻服务未全部就绪：{detail}。请确认 start-ops.ps1 正在运行、Tailscale 已登录且 Funnel 已开启。',
         providersSection: '第三方模型供应商',
         providersDesc: '只支持 OpenAI 兼容接口（Base URL 通常以 /v1 结尾）。上游 Key 只保存在 A 机，不会下发给 B。',
         addProvider: '添加供应商',
         noProviders: '还没有供应商。添加一个第三方模型接口，B 机就能用了。',
         edit: '编辑',
-        delete: '删除',
+        delete: '永久删除',
         confirmDeleteProvider: '删除供应商“{name}”？B 机将无法再调用它的模型。',
         providerId: '供应商标识',
         providerIdHint: '小写字母、数字、-、_，例如 bailian、deepseek。会作为模型前缀，如 bailian/qwen4-max。',
@@ -693,24 +800,24 @@ window.__ModuleLoader__.load({
         copied: '已复制',
         copyFailed: '复制失败，请手动选中复制',
         resetKey: '重置 Key',
-        revoke: '吊销',
-        restore: '恢复',
-        revoked: '已吊销',
+        revoke: '禁用',
+        restore: '恢复使用',
+        revoked: '已禁用',
         active: '有效',
         createdAt: '创建于 {time}',
         lastUsed: '最近使用：{time}',
         neverUsed: '尚未使用',
         confirmResetKey: '重置“{name}”的连接 Key？旧 Key 会立刻失效，B 机需要换用新 Key。',
-        confirmDeleteClient: '删除“{name}”的访问 Key？',
+        confirmDeleteClient: '永久删除“{name}”的访问 Key？此操作不可恢复：成员记录、用量统计和可查看的 Key 副本会一并清除。',
         remoteSection: '连接 A 机',
-        remoteDesc: '不需要填写地址，也不需要改 DSH 配置。把 A 机生成的连接 Key 粘贴到下面，插件会自动识别地址、拉取模型并添加“API 共享”路由。',
+        remoteDesc: '不需要填写地址，也不需要改 DSH 配置。把 A 机独立软件「知澜 API 共享」生成的连接 Key 粘贴到下面，知澜估算会自动识别地址、拉取模型并添加远端模型路由。',
         remoteConnected: '已连接到 A 机',
         remoteDisconnected: '尚未连接',
         remoteAddress: 'A 机地址',
         remoteModels: '可用模型',
         remoteModelCount: '{count} 个模型',
         connectionKey: '连接 Key',
-        connectionKeyPlaceholder: 'dsapi1_…（从 A 机插件复制）',
+        connectionKeyPlaceholder: 'dsapi1_…（从 A 机「知澜 API 共享」软件复制）',
         connect: '连接',
         connecting: '连接中…',
         connectedOk: '连接成功：已接入 {count} 个模型，路由名 apishare',
@@ -724,17 +831,17 @@ window.__ModuleLoader__.load({
         defaultOk: '已把“{model}”设为默认模型；新建对话会使用它',
         defaultHint: '连接后，在下方把常用模型设为默认，或直接在聊天输入框的模型选择器里选“API 共享”。',
         lastConnection: '上次连接地址：{url}',
-        footerNote: 'A 机需要保持 DSH 打开。仅支持 OpenAI 兼容的第三方模型接口。连接 Key 含访问凭据，请只发给你信任的 B 机。',
-        step1: '1. 在 A 机插件里配置第三方供应商并启用中转服务。',
-        step2: '2. 在 A 机生成连接 Key，复制发给 B 机。',
-        step3: '3. 在 B 机这里粘贴连接 Key，点“连接”。',
+        footerNote: '知澜估算只负责本机用量估算与 B 机连接；A 机的供应商、Key、管理员密码和公网服务由独立的「知澜 API 共享」软件管理。连接 Key 含访问凭据，请只发给你信任的人。',
+        step1: '1. 在 A 机打开独立软件「知澜 API 共享」，配置好第三方供应商与服务。',
+        step2: '2. 在软件的「访问 Key」里生成连接 Key，复制发给 B 机。',
+        step3: '3. 在 B 机的这里粘贴连接 Key，点“连接”。',
       },
       en: {
-        button: 'API Share',
-        openTitle: 'Open API Share: configure providers and issue a connection key on computer A; paste it on B to connect',
-        title: 'API Share',
-        subtitle: 'Set up once on A, connect on B with one key',
-        kicker: 'Zhilan · API sharing',
+        button: 'Connect to A',
+        openTitle: 'Open the B-side connection: paste a connection key issued by the standalone Zhilan API Share software on computer A',
+        title: 'Connect to A',
+        subtitle: 'Paste the connection key issued by the standalone software on computer A',
+        kicker: 'Zhilan · Client B',
         tabUsage: 'Usage estimate',
         tabHost: 'Computer A · Provide API',
         tabRemote: 'Computer B · Connect to A',
@@ -761,12 +868,119 @@ window.__ModuleLoader__.load({
         serverStarting: 'Starting…',
         keyOriginNote: 'Address written into connection keys: {url}',
         loopbackWarn: 'The advertised address is a loopback address, so computer B cannot reach it. Enter computer A’s LAN or Tailscale address.',
+        opsSection: 'Shared service · Tailscale Funnel',
+        opsDesc: 'Tailscale Funnel provides the fixed public HTTPS entry; the quota gateway and headless hub are hosted by api-share-ops and keep serving when DSH is closed. Key and provider edits below hot-reload into the headless hub.',
+        opsOrigin: 'Public origin',
+        opsChain: 'Internal chain',
+        opsHealth: 'Components',
+        opsFunnelOk: 'Funnel OK',
+        opsFunnelDown: 'Funnel unreachable',
+        opsGatewayOk: 'Gateway OK',
+        opsGatewayDown: 'Gateway down',
+        opsHubOk: 'Headless hub OK',
+        opsHubDown: 'Headless hub down',
+        opsModels: '{models} models · {providers} providers',
+        opsLimits: 'Rate limits',
+        opsLimitsValue: '{rpm} req/min per key · {concurrency} concurrent chats per key · {global} concurrent chats globally',
+        opsHint: 'Limits live in api-share-ops/gateway.json (restart the gateway after editing). New or rotated keys are shown only once — copy them right away.',
+        opsClientsHint: 'Hosted mode: generating, rotating, disabling, restoring or permanently deleting a key all require the admin password first, then hot-reload into the headless hub immediately. Only key tails are listed; click “View sub-keys” to reveal plaintext, and changing the password requires the old one.',
+        usageTitle: 'Usage per access key (cumulative)',
+        usageSummary: 'Total: {requests} chats · input {prompt} · output {completion} tokens · est. {cost}',
+        usageRequests: '{requests} chats',
+        usageTokens: 'input {prompt} · output {completion} · total {total} tokens',
+        usageCached: 'cache hit {cached}',
+        usageCost: 'est. {cost}',
+        usageUnpriced: '{count} unpriced (tokens only)',
+        usageNoUsage: '{count} without upstream usage',
+        usageNote: 'Numbers come from each upstream response usage, written back to state.json by the headless hub; the panel refreshes every 3 seconds. Estimated cost uses Zhilan built-in list prices, without allowances, discounts or vouchers — for reference only.',
+        batchPrefix: 'Name prefix (batch)',
+        batchCount: 'Count',
+        batchCreate: 'Generate keys in batch',
+        batchCreating: 'Generating…',
+        batchCreateDone: '{count} connection keys generated. Plaintext is shown only once — copy them now.',
+        batchFormHint: 'Batch names: prefix-01, prefix-02… (up to 100). Connection keys are shown only once.',
+        batchCountInvalid: 'Batch count must be an integer between 1 and 100',
+        batchSelectAll: 'Select all',
+        batchClear: 'Clear selection',
+        batchSelected: '{count} selected',
+        batchRevoke: 'Disable selected',
+        batchRestore: 'Restore selected for use',
+        batchRotate: 'Rotate selected',
+        batchDelete: 'Permanently delete selected',
+        batchRevokeDone: 'Disabled {count} keys (can be restored later)',
+        batchRestoreDone: 'Restored {count} keys for use',
+        batchRotateDone: 'Rotated {count} keys — new connection keys are shown above',
+        batchDeleteDone: 'Permanently deleted {count} keys (cannot be undone)',
+        singleRevokeDone: 'Disabled the access key of “{name}” (can be restored later)',
+        singleRestoreDone: 'Restored the access key of “{name}” for use',
+        confirmBatchRevoke: 'Disable the {count} selected keys? Those members will be rejected immediately; you can restore them later.',
+        confirmBatchRotate: 'Rotate the {count} selected keys? Old keys stop working at once; send each member the new key.',
+        confirmBatchDelete: 'Permanently delete the {count} selected keys? This cannot be undone: member records, usage statistics, and viewable key copies are removed too.',
+        issuedBatch: '{count} connection keys generated',
+        copyAll: 'Copy all',
+        selectKey: 'Select {name}',
+        viewSubkeys: 'View sub-keys',
+        hideSubkeys: 'Hide sub-keys',
+        adminSetPassword: 'Set admin password',
+        adminChangePassword: 'Change admin password',
+        adminChangeTitle: 'Change admin password',
+        adminChangeDesc: 'Enter the current (old) password first. The new password is saved only after it verifies; the old password stops working immediately, and viewing sub-keys again requires the new one.',
+        adminOldPassword: 'Old password',
+        adminOldPasswordRequired: 'Enter the old password',
+        adminNewPassword: 'New password',
+        adminNewPasswordSame: 'The new password must differ from the old one',
+        adminChange: 'Change password',
+        adminChangeBusy: 'Changing…',
+        adminChangeDone: 'Admin password changed; the old password no longer works. Use the new one to view sub-keys next time.',
+        adminGateTitleCreate: 'Admin password · Generate connection key',
+        adminGateTitleBatchCreate: 'Admin password · Batch-generate connection keys',
+        confirmCreateClient: 'Generate a connection key for “{name}”? After verification the new key is shown once.',
+        confirmBatchCreate: 'Generate {count} connection keys? After verification the new keys are shown once.',
+        adminGateTitleRotate: 'Admin password · Reset access key',
+        adminGateTitleRevoke: 'Admin password · Disable access key',
+        adminGateTitleRestore: 'Admin password · Restore access key',
+        adminGateTitleDelete: 'Admin password · Permanently delete access key',
+        adminGateTitleBatchRevoke: 'Admin password · Disable selected access keys',
+        adminGateTitleBatchRestore: 'Admin password · Restore selected access keys',
+        adminGateTitleBatchRotate: 'Admin password · Reset selected access keys',
+        adminGateTitleBatchDelete: 'Admin password · Permanently delete selected access keys',
+        adminGateDesc: 'Generating, deleting, disabling, restoring and resetting keys all require the admin password first; the action runs only after it verifies. Five wrong attempts lock for 30 seconds.',
+        adminGatePassword: 'Admin password',
+        adminGatePasswordRequired: 'Enter the admin password',
+        adminGateConfirm: 'Verify and run',
+        adminGateBusy: 'Verifying…',
+        confirmRevokeClient: 'Disable the access key of “{name}”? That member is rejected immediately; you can restore it later.',
+        confirmRestoreClient: 'Restore the access key of “{name}”? It starts working again immediately.',
+        confirmBatchRestore: 'Restore the {count} selected keys? They start working again immediately.',
+        adminSetupTitle: 'Set an admin password',
+        adminSetupDesc: 'Set a password before entering admin mode: you can then view and copy each member’s connection key / access key here. At least 8 characters; only a salted hash is stored. Later changes require the old password.',
+        adminPassword: 'Admin password',
+        adminConfirm: 'Confirm admin password',
+        adminPasswordTooShort: 'The admin password must be at least 8 characters',
+        adminPasswordMismatch: 'The two admin passwords do not match',
+        adminPasswordRequired: 'Enter the admin password',
+        adminSetup: 'Set and reveal',
+        adminSetupBusy: 'Setting…',
+        adminSetupDone: 'Admin password set; {count} sub-keys unlocked',
+        adminUnlockTitle: 'Enter the admin password to view sub-keys',
+        adminUnlockDesc: 'The plaintext sub-keys are protected by the admin password. Wrong attempts are rejected; five failures lock for 30 seconds.',
+        adminUnlock: 'Verify and reveal',
+        adminUnlockBusy: 'Verifying…',
+        adminRevealedTitle: '{count} sub-keys unlocked',
+        adminRevealHint: 'Admin only. Closing the panel, refreshing, or clicking “Hide sub-keys” requires the password again. Do not screenshot or forward.',
+        adminUnavailable: '{count} keys have no viewable plaintext copy: {names}',
+        adminConnectionKey: 'Connection key (paste this into DSH on B)',
+        adminAccessKey: 'Access key (use this in other clients)',
+        copyConnectionKey: 'Copy connection key',
+        copyAccessKey: 'Copy access key',
+        opsDegraded: 'Degraded',
+        opsDownWarn: 'Some hosted services are not ready: {detail}. Check start-ops.ps1, Tailscale login and Funnel.',
         providersSection: 'Third-party model providers',
         providersDesc: 'OpenAI-compatible endpoints only (the base URL usually ends in /v1). Upstream keys stay on computer A and are never sent to B.',
         addProvider: 'Add provider',
         noProviders: 'No providers yet. Add a third-party model endpoint and computer B can use it.',
         edit: 'Edit',
-        delete: 'Delete',
+        delete: 'Delete permanently',
         confirmDeleteProvider: 'Delete provider “{name}”? Computer B will no longer be able to call its models.',
         providerId: 'Provider id',
         providerIdHint: 'Lowercase letters, digits, - and _, e.g. bailian or deepseek. It prefixes model ids like bailian/qwen4-max.',
@@ -806,24 +1020,24 @@ window.__ModuleLoader__.load({
         copied: 'Copied',
         copyFailed: 'Copy failed; select and copy manually',
         resetKey: 'Reset key',
-        revoke: 'Revoke',
-        restore: 'Restore',
-        revoked: 'Revoked',
+        revoke: 'Disable',
+        restore: 'Restore to use',
+        revoked: 'Disabled',
         active: 'Active',
         createdAt: 'Created {time}',
         lastUsed: 'Last used: {time}',
         neverUsed: 'Never used',
         confirmResetKey: 'Reset the connection key for “{name}”? The old key stops working immediately and computer B needs the new one.',
-        confirmDeleteClient: 'Delete the access key for “{name}”?',
+        confirmDeleteClient: 'Permanently delete the access key for “{name}”? This cannot be undone: member records, usage statistics, and viewable key copies are removed too.',
         remoteSection: 'Connect to computer A',
-        remoteDesc: 'No address or DSH config editing needed. Paste the connection key generated on A; the plugin discovers the address, fetches models and adds the “API Share” route automatically.',
+        remoteDesc: 'No address or DSH config editing needed. Paste the connection key generated by the standalone Zhilan API Share software on computer A; Zhilan discovers the address, fetches models and adds the remote model route automatically.',
         remoteConnected: 'Connected to computer A',
         remoteDisconnected: 'Not connected',
         remoteAddress: 'Computer A address',
         remoteModels: 'Available models',
         remoteModelCount: '{count} models',
         connectionKey: 'Connection key',
-        connectionKeyPlaceholder: 'dsapi1_… (copy from the plugin on computer A)',
+        connectionKeyPlaceholder: 'dsapi1_… (copy from the Zhilan API Share software on computer A)',
         connect: 'Connect',
         connecting: 'Connecting…',
         connectedOk: 'Connected: {count} models added under route apishare',
@@ -837,9 +1051,9 @@ window.__ModuleLoader__.load({
         defaultOk: '“{model}” is now the default model; new conversations will use it',
         defaultHint: 'After connecting, set a model as default below, or pick “API Share” directly in the chat model selector.',
         lastConnection: 'Last connected address: {url}',
-        footerNote: 'DSH must stay open on computer A. Only OpenAI-compatible third-party model endpoints are supported. A connection key contains an access credential; share it only with computers you trust.',
-        step1: '1. On computer A, configure third-party providers and enable the relay service.',
-        step2: '2. On computer A, generate a connection key and copy it to computer B.',
+        footerNote: 'Zhilan only handles local usage estimation and the B-side connection; providers, keys, admin password and the public service on A are managed by the standalone Zhilan API Share software. A connection key contains an access credential; share it only with people you trust.',
+        step1: '1. Open the standalone Zhilan API Share software on computer A and configure a third-party provider and the service.',
+        step2: '2. Generate a connection key under Access Keys in the software and copy it to computer B.',
         step3: '3. On computer B, paste the connection key here and click “Connect”.',
       },
     }
@@ -884,22 +1098,6 @@ window.__ModuleLoader__.load({
       } catch {
         return String(value)
       }
-    }
-
-    // ----- shared UI store (button and overlay live in different slots) -----
-    const asUi = { tab: 'host', listeners: new Set() }
-    function setAsUi(patch) {
-      Object.assign(asUi, patch)
-      for (const listener of [...asUi.listeners]) listener()
-    }
-    function useAsUi() {
-      const [, force] = useState(0)
-      useEffect(() => {
-        const listener = () => force(value => value + 1)
-        asUi.listeners.add(listener)
-        return () => asUi.listeners.delete(listener)
-      }, [])
-      return asUi
     }
 
     // ----- HTTP helpers -----
@@ -1003,404 +1201,6 @@ window.__ModuleLoader__.load({
         return () => clearInterval(timer)
       }, [open, refresh])
       return { data, setData, loading, error, setError, refresh }
-    }
-
-    // ----- A side: server form -----
-    function ServerSection({ data, setData, refresh }) {
-      const [form, setForm] = useState(null)
-      const [busy, setBusy] = useState(false)
-      const [notice, setNotice] = useState(null)
-      useEffect(() => {
-        if (!form && data && data.server) {
-          setForm({ enabled: data.server.enabled, port: String(data.server.port), publicOrigin: data.server.publicOrigin || '', lan: data.server.lan !== false })
-        }
-      }, [data, form])
-
-      const server = data.server
-      const status = server.status || {}
-      const running = status.running === true
-      const statusTone = running ? 'is-ok' : server.enabled ? (status.error ? 'is-error' : 'is-warn') : ''
-      const statusText = running ? asT('serverRunning') : server.enabled ? (status.error ? asT('serverError') : asT('serverStarting')) : asT('serverStopped')
-
-      async function save() {
-        if (!form || busy) return
-        setBusy(true)
-        setNotice(null)
-        try {
-          const res = await asAct('saveServer', {
-            enabled: form.enabled === true,
-            port: Number(form.port),
-            publicOrigin: form.publicOrigin,
-            lan: form.lan !== false,
-          })
-          if (res.state) setData(res.state)
-          else refresh()
-          if (res.state && res.state.server) {
-            setForm({ enabled: res.state.server.enabled, port: String(res.state.server.port), publicOrigin: res.state.server.publicOrigin || '', lan: res.state.server.lan !== false })
-          }
-          setNotice({ kind: 'ok', text: asT('serverSaved') })
-        } catch (failure) {
-          setNotice({ kind: 'error', text: errorText(failure) })
-        } finally {
-          setBusy(false)
-        }
-      }
-
-      return h('section', { className: 'dsh-apis-section' },
-        h('div', { className: 'dsh-apis-section-head' },
-          h('h3', { className: 'dsh-apis-section-title' }, asT('serverSection')),
-          h('span', { className: 'dsh-apis-pill ' + statusTone },
-            h('span', { className: 'dsh-apis-pill-dot' }),
-            statusText,
-          ),
-        ),
-        h('p', { className: 'dsh-apis-desc' }, asT('serverDesc')),
-        running ? h('div', { className: 'dsh-apis-statusline' },
-          h('span', { className: 'dsh-apis-label' }, asT('keyOriginNote', { url: server.effectiveOrigin + '/v1' })),
-        ) : null,
-        status.error ? h(Notice, { kind: 'error' }, status.error) : null,
-        !form ? h('div', { className: 'dsh-apis-row' }, h(Spinner), h('span', { className: 'dsh-apis-hint' }, asT('loading'))) : h(React.Fragment, null,
-          h('div', { className: 'dsh-apis-form' },
-            h('label', { className: 'dsh-apis-check' },
-              h('input', { type: 'checkbox', checked: form.enabled, onChange: (event) => setForm({ ...form, enabled: event.target.checked }) }),
-              h('span', {}, asT('serverEnabled')),
-            ),
-            h('div', { className: 'dsh-apis-grid2' },
-              h('label', { className: 'dsh-apis-field' },
-                h('span', { className: 'dsh-apis-label' }, asT('port')),
-                h('input', {
-                  className: 'dsh-apis-input', type: 'number', min: 1, max: 65535, value: form.port,
-                  onChange: (event) => setForm({ ...form, port: event.target.value }),
-                }),
-              ),
-              h('label', { className: 'dsh-apis-field' },
-                h('span', { className: 'dsh-apis-label' }, asT('publicOrigin')),
-                h('input', {
-                  className: 'dsh-apis-input', type: 'text', value: form.publicOrigin,
-                  placeholder: (server.addresses && server.addresses[0] && server.addresses[0].origin) || ('http://127.0.0.1:' + form.port),
-                  onChange: (event) => setForm({ ...form, publicOrigin: event.target.value }),
-                }),
-              ),
-            ),
-            h('p', { className: 'dsh-apis-hint' }, asT('publicOriginHint')),
-            h('label', { className: 'dsh-apis-check' },
-              h('input', { type: 'checkbox', checked: form.lan, onChange: (event) => setForm({ ...form, lan: event.target.checked }) }),
-              h('span', {}, asT('lan')),
-            ),
-            h('p', { className: 'dsh-apis-hint' }, asT('lanHint')),
-            server.addresses && server.addresses.length ? h('div', { className: 'dsh-apis-chips' },
-              h('span', { className: 'dsh-apis-chips-label' }, asT('detected')),
-              ...server.addresses.map(item => h('button', {
-                key: item.address, type: 'button', className: 'dsh-apis-addr-chip', title: item.name,
-                onClick: () => setForm({ ...form, publicOrigin: item.origin }),
-              }, item.address)),
-            ) : null,
-            server.loopbackOnly ? h('div', { className: 'dsh-apis-warn' }, asT('loopbackWarn')) : null,
-            h('div', { className: 'dsh-apis-row' },
-              h(Btn, { variant: 'primary', disabled: busy, onClick: save }, busy ? asT('saving') : asT('saveServer')),
-            ),
-          ),
-        ),
-        notice ? h(Notice, { kind: notice.kind }, notice.text) : null,
-      )
-    }
-
-    // ----- A side: providers -----
-    const EMPTY_PROVIDER = { editingId: null, id: '', name: '', baseURL: '', apiKey: '', models: '', vision: false, reasoning: false }
-
-    function ProvidersSection({ data, setData, refresh }) {
-      const [form, setForm] = useState(null)
-      const [busy, setBusy] = useState('')
-      const [notice, setNotice] = useState(null)
-      const providers = data.providers || []
-
-      const apply = (res) => { if (res && res.state) setData(res.state); else refresh() }
-      const update = (patch) => setForm(current => current ? { ...current, ...patch } : current)
-
-      function openNew() { setNotice(null); setForm({ ...EMPTY_PROVIDER }) }
-      function openEdit(item) {
-        setNotice(null)
-        setForm({ editingId: item.id, id: item.id, name: item.name, baseURL: item.baseURL, apiKey: '', models: item.models.join('\n'), vision: item.vision === true, reasoning: item.reasoning === true })
-      }
-
-      async function fetchModels() {
-        if (!form || busy) return
-        setBusy('fetch')
-        setNotice(null)
-        try {
-          const res = await asAct('fetchModels', { providerId: form.editingId || form.id || undefined, baseURL: form.baseURL, apiKey: form.apiKey })
-          const models = Array.isArray(res.models) ? res.models : []
-          update({ models: models.join('\n') })
-          setNotice({ kind: 'ok', text: asT('fetchOk', { count: models.length }) })
-          apply(res)
-        } catch (failure) {
-          setNotice({ kind: 'error', text: errorText(failure) })
-        } finally {
-          setBusy('')
-        }
-      }
-
-      async function save() {
-        if (!form || busy) return
-        setBusy('save')
-        setNotice(null)
-        try {
-          const res = await asAct('saveProvider', {
-            providerId: form.editingId || form.id,
-            name: form.name,
-            baseURL: form.baseURL,
-            apiKey: form.apiKey,
-            models: form.models,
-            vision: form.vision === true,
-            reasoning: form.reasoning === true,
-          })
-          apply(res)
-          setNotice({ kind: 'ok', text: asT('providerSaved', { name: form.name.trim() || form.id.trim() }) })
-          setForm(null)
-        } catch (failure) {
-          setNotice({ kind: 'error', text: errorText(failure) })
-        } finally {
-          setBusy('')
-        }
-      }
-
-      async function remove(item) {
-        if (busy) return
-        if (typeof window !== 'undefined' && typeof window.confirm === 'function' && !window.confirm(asT('confirmDeleteProvider', { name: item.name }))) return
-        setBusy('delete:' + item.id)
-        setNotice(null)
-        try {
-          const res = await asAct('deleteProvider', { providerId: item.id })
-          apply(res)
-          if (form && form.editingId === item.id) setForm(null)
-        } catch (failure) {
-          setNotice({ kind: 'error', text: errorText(failure) })
-        } finally {
-          setBusy('')
-        }
-      }
-
-      return h('section', { className: 'dsh-apis-section' },
-        h('div', { className: 'dsh-apis-section-head' },
-          h('h3', { className: 'dsh-apis-section-title' }, asT('providersSection'), ' ', h('span', { className: 'dsh-apis-count' }, String(providers.length))),
-          h(Btn, { variant: 'primary', onClick: openNew, disabled: !!busy || (form && !form.editingId) }, asT('addProvider')),
-        ),
-        h('p', { className: 'dsh-apis-desc' }, asT('providersDesc')),
-        notice ? h(Notice, { kind: notice.kind }, notice.text) : null,
-        providers.length === 0 ? h('div', { className: 'dsh-apis-empty' }, asT('noProviders')) : h('div', { className: 'dsh-apis-list' },
-          ...providers.map(item => h('div', { className: 'dsh-apis-item', key: item.id },
-            h('div', { className: 'dsh-apis-item-main' },
-              h('div', { className: 'dsh-apis-item-title' },
-                h('span', {}, item.name),
-                h(Tag, { tone: 'brand' }, item.id),
-              ),
-              h('div', { className: 'dsh-apis-item-sub' }, item.baseURL),
-              h('div', { className: 'dsh-apis-item-meta' },
-                h('span', {}, asT('modelsCount', { count: item.models.length })),
-                h('span', {}, item.hasKey ? asT('keySaved', { tail: item.keyTail }) : asT('keyMissing')),
-                item.vision ? h(Tag, {}, asT('visionBadge')) : null,
-                item.reasoning ? h(Tag, {}, asT('reasoningBadge')) : null,
-              ),
-            ),
-            h('div', { className: 'dsh-apis-item-actions' },
-              h(Btn, { onClick: () => openEdit(item), disabled: !!busy }, asT('edit')),
-              h(Btn, { variant: 'danger', onClick: () => remove(item), disabled: !!busy }, asT('delete')),
-            ),
-          )),
-        ),
-        form ? h('div', { className: 'dsh-apis-form dsh-apis-form-card' },
-          h('div', { className: 'dsh-apis-form-title' }, form.editingId ? asT('providerFormEdit', { id: form.editingId }) : asT('providerFormNew')),
-          h('div', { className: 'dsh-apis-grid2' },
-            h('label', { className: 'dsh-apis-field' },
-              h('span', { className: 'dsh-apis-label' }, asT('providerId')),
-              h('input', {
-                className: 'dsh-apis-input', type: 'text', value: form.id, disabled: !!form.editingId,
-                placeholder: 'bailian', spellCheck: false, autoCapitalize: 'none',
-                onChange: (event) => update({ id: event.target.value }),
-              }),
-              h('span', { className: 'dsh-apis-hint' }, asT('providerIdHint')),
-            ),
-            h('label', { className: 'dsh-apis-field' },
-              h('span', { className: 'dsh-apis-label' }, asT('providerName')),
-              h('input', {
-                className: 'dsh-apis-input', type: 'text', value: form.name, placeholder: '阿里云百炼',
-                onChange: (event) => update({ name: event.target.value }),
-              }),
-            ),
-          ),
-          h('label', { className: 'dsh-apis-field' },
-            h('span', { className: 'dsh-apis-label' }, asT('baseURL')),
-            h('input', {
-              className: 'dsh-apis-input', type: 'url', value: form.baseURL, spellCheck: false,
-              placeholder: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-              onChange: (event) => update({ baseURL: event.target.value }),
-            }),
-            h('span', { className: 'dsh-apis-hint' }, asT('baseURLHint')),
-          ),
-          h('label', { className: 'dsh-apis-field' },
-            h('span', { className: 'dsh-apis-label' }, asT('apiKey')),
-            h('input', {
-              className: 'dsh-apis-input', type: 'password', value: form.apiKey, autoComplete: 'new-password', spellCheck: false,
-              placeholder: form.editingId ? asT('apiKeyKeep', { tail: (providers.find(item => item.id === form.editingId) || {}).keyTail || '••••' }) : asT('apiKeyPlaceholder'),
-              onChange: (event) => update({ apiKey: event.target.value }),
-            }),
-          ),
-          h('label', { className: 'dsh-apis-field' },
-            h('span', { className: 'dsh-apis-label' }, asT('modelsLabel')),
-            h('textarea', {
-              className: 'dsh-apis-textarea', rows: 4, value: form.models, spellCheck: false,
-              placeholder: asT('modelsPlaceholder'),
-              onChange: (event) => update({ models: event.target.value }),
-            }),
-          ),
-          h('div', { className: 'dsh-apis-checks' },
-            h('label', { className: 'dsh-apis-check' },
-              h('input', { type: 'checkbox', checked: form.vision, onChange: (event) => update({ vision: event.target.checked }) }),
-              h('span', {}, asT('vision')),
-            ),
-            h('label', { className: 'dsh-apis-check' },
-              h('input', { type: 'checkbox', checked: form.reasoning, onChange: (event) => update({ reasoning: event.target.checked }) }),
-              h('span', {}, asT('reasoning')),
-            ),
-          ),
-          h('div', { className: 'dsh-apis-row' },
-            h(Btn, { onClick: fetchModels, disabled: !!busy || !form.baseURL.trim() }, busy === 'fetch' ? h(React.Fragment, null, h(Spinner), asT('fetching')) : asT('fetchModels')),
-            h(Btn, { variant: 'primary', onClick: save, disabled: !!busy }, busy === 'save' ? asT('saving') : asT('saveProvider')),
-            h(Btn, { onClick: () => { setForm(null); setNotice(null) }, disabled: !!busy }, asT('cancel')),
-          ),
-        ) : null,
-      )
-    }
-
-    // ----- A side: clients -----
-    function ClientsSection({ data, setData, refresh }) {
-      const [name, setName] = useState('')
-      const [busy, setBusy] = useState('')
-      const [issued, setIssued] = useState(null)
-      const [notice, setNotice] = useState(null)
-      const clients = data.clients || []
-      const apply = (res) => { if (res && res.state) setData(res.state); else refresh() }
-
-      async function create() {
-        if (busy) return
-        setBusy('create')
-        setNotice(null)
-        try {
-          const res = await asAct('createClient', { name: name.trim() })
-          apply(res)
-          setIssued({ name: (res.client && res.client.name) || name.trim() || '未命名设备', key: res.connectionKey })
-          setName('')
-        } catch (failure) {
-          setNotice({ kind: 'error', text: errorText(failure) })
-        } finally {
-          setBusy('')
-        }
-      }
-
-      async function rotate(client) {
-        if (busy) return
-        if (typeof window !== 'undefined' && typeof window.confirm === 'function' && !window.confirm(asT('confirmResetKey', { name: client.name }))) return
-        setBusy('rotate:' + client.id)
-        setNotice(null)
-        try {
-          const res = await asAct('rotateClient', { id: client.id })
-          apply(res)
-          setIssued({ name: client.name, key: res.connectionKey })
-        } catch (failure) {
-          setNotice({ kind: 'error', text: errorText(failure) })
-        } finally {
-          setBusy('')
-        }
-      }
-
-      async function toggleRevoked(client) {
-        if (busy) return
-        setBusy('revoke:' + client.id)
-        setNotice(null)
-        try {
-          const res = await asAct('setClientRevoked', { id: client.id, revoked: !client.revoked })
-          apply(res)
-        } catch (failure) {
-          setNotice({ kind: 'error', text: errorText(failure) })
-        } finally {
-          setBusy('')
-        }
-      }
-
-      async function remove(client) {
-        if (busy) return
-        if (typeof window !== 'undefined' && typeof window.confirm === 'function' && !window.confirm(asT('confirmDeleteClient', { name: client.name }))) return
-        setBusy('delete:' + client.id)
-        setNotice(null)
-        try {
-          const res = await asAct('deleteClient', { id: client.id })
-          apply(res)
-          if (issued && issued.name === client.name) setIssued(null)
-        } catch (failure) {
-          setNotice({ kind: 'error', text: errorText(failure) })
-        } finally {
-          setBusy('')
-        }
-      }
-
-      async function copy() {
-        if (!issued) return
-        const ok = await copyText(issued.key)
-        setNotice({ kind: ok ? 'ok' : 'error', text: ok ? asT('copied') : asT('copyFailed') })
-      }
-
-      return h('section', { className: 'dsh-apis-section' },
-        h('div', { className: 'dsh-apis-section-head' },
-          h('h3', { className: 'dsh-apis-section-title' }, asT('clientsSection'), ' ', h('span', { className: 'dsh-apis-count' }, String(clients.length))),
-        ),
-        h('p', { className: 'dsh-apis-desc' }, asT('clientsDesc')),
-        h('div', { className: 'dsh-apis-row dsh-apis-inline-form' },
-          h('input', {
-            className: 'dsh-apis-input dsh-apis-grow', type: 'text', value: name,
-            placeholder: asT('clientNamePlaceholder'), maxLength: 80,
-            onChange: (event) => setName(event.target.value),
-            onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); create() } },
-          }),
-          h(Btn, { variant: 'primary', onClick: create, disabled: !!busy }, busy === 'create' ? asT('creating') : asT('createClient')),
-        ),
-        issued ? h('div', { className: 'dsh-apis-secret' },
-          h('div', { className: 'dsh-apis-secret-head' },
-            h('span', { className: 'dsh-apis-secret-title' }, asT('issuedFor', { name: issued.name })),
-            h(Btn, { onClick: copy }, asT('copy')),
-          ),
-          h('code', { className: 'dsh-apis-secret-key' }, issued.key),
-          h('div', { className: 'dsh-apis-hint' }, asT('keyOnceHint')),
-        ) : null,
-        notice ? h(Notice, { kind: notice.kind }, notice.text) : null,
-        clients.length === 0 ? h('div', { className: 'dsh-apis-empty' }, asT('noClients')) : h('div', { className: 'dsh-apis-list' },
-          ...clients.map(client => h('div', { className: 'dsh-apis-item', key: client.id },
-            h('div', { className: 'dsh-apis-item-main' },
-              h('div', { className: 'dsh-apis-item-title' },
-                h('span', {}, client.name),
-                h(Tag, { tone: client.revoked ? 'danger' : 'ok' }, client.revoked ? asT('revoked') : asT('active')),
-              ),
-              h('div', { className: 'dsh-apis-item-sub dsh-apis-mono' }, client.keyPrefix + '…' + client.keyTail),
-              h('div', { className: 'dsh-apis-item-meta' },
-                h('span', {}, asT('createdAt', { time: fmtTime(client.createdAt) })),
-                h('span', {}, client.lastUsedAt ? asT('lastUsed', { time: fmtTime(client.lastUsedAt) }) : asT('neverUsed')),
-              ),
-            ),
-            h('div', { className: 'dsh-apis-item-actions' },
-              h(Btn, { onClick: () => rotate(client), disabled: !!busy }, asT('resetKey')),
-              h(Btn, { onClick: () => toggleRevoked(client), disabled: !!busy }, client.revoked ? asT('restore') : asT('revoke')),
-              h(Btn, { variant: 'danger', onClick: () => remove(client), disabled: !!busy }, asT('delete')),
-            ),
-          )),
-        ),
-      )
-    }
-
-    function HostTab({ data, setData, refresh }) {
-      return h(React.Fragment, null,
-        h(ServerSection, { data, setData, refresh }),
-        h(ProvidersSection, { data, setData, refresh }),
-        h(ClientsSection, { data, setData, refresh }),
-      )
     }
 
     // ----- B side -----
@@ -1537,26 +1337,12 @@ window.__ModuleLoader__.load({
       )
     }
 
-    // ----- embedded API Share view (shown as a tab inside the single Zhilan panel) -----
+    // ----- B side only: connect this computer to a remote API Share host -----
     function ApiShareView() {
       useLocaleTick()
-      const state = useAsUi()
       const { data, setData, loading, error, setError, refresh } = useShareData(true)
-      const tab = state.tab === 'remote' ? 'remote' : 'host'
 
       return h(React.Fragment, null,
-        h('div', { className: 'dsh-apis-tabs', role: 'tablist' },
-          h('button', {
-            type: 'button', role: 'tab', 'aria-selected': tab === 'host',
-            className: 'dsh-apis-tab' + (tab === 'host' ? ' is-active' : ''),
-            onClick: () => setAsUi({ tab: 'host' }),
-          }, asT('tabHost')),
-          h('button', {
-            type: 'button', role: 'tab', 'aria-selected': tab === 'remote',
-            className: 'dsh-apis-tab' + (tab === 'remote' ? ' is-active' : ''),
-            onClick: () => setAsUi({ tab: 'remote' }),
-          }, asT('tabRemote')),
-        ),
         loading && !data ? h('div', { className: 'dsh-apis-center' }, h(Spinner), h('span', { className: 'dsh-apis-hint' }, asT('loading'))) : null,
         !data && error ? h('div', { className: 'dsh-apis-center' },
           h(Notice, { kind: 'error' }, asT('loadFailed', { msg: error })),
@@ -1565,9 +1351,7 @@ window.__ModuleLoader__.load({
         data ? h(React.Fragment, null,
           error ? h(Notice, { kind: 'error' }, asT('loadFailed', { msg: error })) : null,
           ...(data.warnings && data.warnings.length ? [h('div', { key: 'warnings', className: 'dsh-apis-warn' }, data.warnings.join('；'))] : []),
-          tab === 'host'
-            ? h(HostTab, { data, setData, refresh })
-            : h(RemoteTab, { data, setData, refresh }),
+          h(RemoteTab, { data, setData, refresh }),
         ) : null,
       )
     }
@@ -1639,6 +1423,18 @@ window.__ModuleLoader__.load({
 .dsh-apis-item-title{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13.5px;line-height:20px;font-weight:600;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere}
 .dsh-apis-item-sub{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
 .dsh-apis-item-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11.5px;line-height:17px;color:var(--dsw-alias-label-secondary)}
+.dsh-apis-usage-summary{display:flex;flex-direction:column;gap:5px;padding:9px 11px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:color-mix(in srgb,var(--dsw-alias-bg-base) 58%,transparent)}
+.dsh-apis-usage-title{font-size:12px;line-height:18px;font-weight:650;color:var(--dsw-alias-label-primary)}
+.dsh-apis-item-usage{display:flex;align-items:center;flex-wrap:wrap;gap:3px 10px;font-size:11.5px;line-height:17px;color:var(--dsw-alias-label-secondary)}
+.dsh-apis-item-usage .is-strong{color:var(--dsw-alias-label-primary);font-weight:600}
+.dsh-apis-item-usage .is-cost{color:var(--dsw-alias-brand-primary);font-weight:600}
+.dsh-apis-batch-prefix{flex:1;min-width:120px}
+.dsh-apis-batch-count{width:76px;flex:none}
+.dsh-apis-issued-list{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;padding-right:2px}
+.dsh-apis-issued-item{display:flex;flex-direction:column;gap:4px}
+.dsh-apis-issued-item>.dsh-apis-row{align-items:flex-start}
+.dsh-apis-issued-item .dsh-apis-secret-key.dsh-apis-grow{flex:1;min-width:0}
+.dsh-apis-select-box{width:14px;height:14px;margin:0;flex:none;accent-color:var(--dsw-alias-brand-primary)}
 .dsh-apis-item-actions{display:flex;align-items:center;justify-content:flex-end;gap:4px;flex-wrap:wrap;flex:none}
 .dsh-apis-tag{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent);color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px;font-weight:600;white-space:nowrap}
 .dsh-apis-tag.is-brand{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);color:var(--dsw-alias-brand-primary)}

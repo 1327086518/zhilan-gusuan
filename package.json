@@ -2,7 +2,7 @@
   "name": "dsh-zhilan-meter",
   "version": "0.9.0",
   "private": true,
-  "description": "知澜估算（含 API 共享）：在 DSH 聊天输入框旁实时估算今日和本月的多模型花费、学生抵扣金与预计自付；同时支持 A 机集中配置第三方模型、B 机只填连接 Key 即可接入，并在某个上游供应商额度耗尽或不可用时自动切换同模型的其他供应商。",
+  "description": "知澜估算：在 DSH 聊天输入框旁实时估算今日和本月的多模型花费、学生抵扣金与预计自付；并保留 B 机连接能力，粘贴连接 Key 即可接入 A 机独立软件「知澜 API 共享」提供的第三方模型。",
   "type": "module",
   "exports": {
     ".": "./index.js",
@@ -21,8 +21,8 @@
     "README.md"
   ],
   "scripts": {
-    "check": "node --check index.js && node --check client.js && node --check lib/catalog.js && node --check lib/pricing.js && node --check lib/ledger.js && node --check lib/provider-name.js && node --check lib/estimate-export.js && node --check lib/sync-agent.js && node --check lib/keys.js && node --check lib/store.js && node --check lib/hub.js && node --check lib/remote.js && node --check lib/api-share-host.js && node --check test/compat.test.mjs",
-    "test": "node --test test/pricing.test.mjs test/ledger.test.mjs test/provider-name.test.mjs test/host.test.mjs test/export.test.mjs test/sync.test.mjs test/compat.test.mjs test/apishare-keys.test.mjs test/apishare-hub.test.mjs test/apishare-remote.test.mjs test/apishare-host.test.mjs test/apishare-failover.test.mjs"
+    "check": "node --check index.js && node --check client.js && node --check lib/catalog.js && node --check lib/pricing.js && node --check lib/ledger.js && node --check lib/provider-name.js && node --check lib/estimate-export.js && node --check lib/sync-agent.js && node --check lib/keys.js && node --check lib/remote.js && node --check lib/api-share-client.js && node --check test/compat.test.mjs",
+    "test": "node --test test/pricing.test.mjs test/ledger.test.mjs test/provider-name.test.mjs test/host.test.mjs test/export.test.mjs test/sync.test.mjs test/compat.test.mjs test/apishare-keys.test.mjs test/apishare-remote.test.mjs test/apishare-b-client.test.mjs"
   },
   "engines": {
     "dsh": "^0.4.0-rc.1",
